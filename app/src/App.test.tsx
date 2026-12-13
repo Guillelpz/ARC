@@ -1351,6 +1351,14 @@ test('U-C5 otro día: no guarda nada', async () => {
   expect(JSON.stringify(Object.entries(localStorage))).toBe(before)
 })
 
+test('U-C5b fecha con número y mes sin clave: no guarda nada', async () => {
+  ackVoice(); render(<App />)
+  setVoz('el 3 de octubre corrí 5 km'); const before = JSON.stringify(Object.entries(localStorage))
+  fireEvent.click(btn('Dictar'))
+  expect(await screen.findByText('Por voz solo se apunta hoy. Para otro día, hazlo a mano.')).toBeTruthy()
+  expect(JSON.stringify(Object.entries(localStorage))).toBe(before)
+})
+
 test('U-C8 Escribir a mano abre el formulario con lo oído', async () => {
   ackVoice(); render(<App />)
   setVoz('de la'); fireEvent.click(btn('Dictar'))
@@ -1557,6 +1565,26 @@ test('U-M2 Deshacer olvida la frase y la siguiente vuelve a llamar a fetch', asy
     setVoz('máquina de piernas 120 8'); fireEvent.click(btn('Dictar'))
     await screen.findByText(/^Registrado: Prensa/)
     expect(f).toHaveBeenCalledTimes(2)
+  } finally { vi.unstubAllGlobals() }
+})
+
+test('U-M4 deshacer desde misiones olvida la frase', async () => {
+  ackVoice(); localStorage.setItem('life-rpg-ai-key-v1', KEY2)
+  localStorage.setItem(MEMO, JSON.stringify({ v: 1, entries: [{ k: 'maquina piernas', kind: 'gym', id: 'leg-press' }] }))
+  const f = vi.fn().mockImplementation(() => Promise.resolve(aiReply({ ...legPress, kind: 'tracker', exerciseId: 'none', weight: null, reps: null, trackerId: 'running', amount: 5, amountUnit: 'km', unitWord: 'km' })))
+  vi.stubGlobal('fetch', f)
+  try {
+    render(<App />)
+    dictateHome('salí a trotar 5 km')
+    await screen.findByText(/^Registrado: Running/)
+    expect(f).toHaveBeenCalledTimes(1)
+    expect(memoEntries()).toHaveLength(2)
+    go('HERO')
+    fireEvent.click(await screen.findByRole('button', { name: /^Deshacer 5 km/ }))
+    await vi.waitFor(() => {
+      expect(memoEntries().map(e => e.k)).toEqual(['maquina piernas'])
+      expect(net('running')).toBe(0)
+    })
   } finally { vi.unstubAllGlobals() }
 })
 
