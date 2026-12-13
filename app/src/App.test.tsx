@@ -4,7 +4,7 @@ import { act, cleanup, configure, fireEvent, render, screen, within } from '@tes
 import App from './App'
 import { FoodMeals } from './components/FoodMeals'
 import { exportBackup, unlockStorage } from './core/storage'
-import { KEPT_TEXT } from './components/liveText'
+import { keptText } from './components/liveText'
 import { SAVE_FAIL_TEXT } from './components/SaveFailBanner'
 import { STALE_TAB_TEXT } from './components/UpdateBanner'
 import { downscale } from './image'
@@ -893,8 +893,8 @@ test('U42 «−» de la sesión de Gym con series ese día: avisa y la sesión s
   openGym(); logSet('100', '5')
   go('HERO')
   fireEvent.click(screen.getByRole('button', { name: /^Restar 1 .* a Gym$/ }))
-  expect(screen.getAllByText(KEPT_TEXT).length).toBe(2) // tarjeta + role=status
-  expect(statusText()).toContain(KEPT_TEXT)
+  expect(screen.getAllByText(keptText('gym')).length).toBe(2) // tarjeta + role=status
+  expect(statusText()).toContain(keptText('gym'))
   expect(gymEvents().reduce((n: number, e: { amount: number }) => n + e.amount, 0)).toBe(1)
 })
 
@@ -2304,4 +2304,68 @@ test('U-S2 aviso del 70 % con una copia dañada de 3,6 M', () => {
   const w = screen.getByText(/está casi lleno \(aprox\. 72 %\)/)
   expect(w.textContent).toContain('Incluye 1 copia de datos dañados')
   expect(btn('Exportar copia')).toBeTruthy()
+})
+
+test('U-S3 importar vuelve a medir el espacio sin salir de Inicio', async () => {
+  localStorage.setItem('life-rpg-food-v1.backup.20261008T123456', 'x'.repeat(3_400_000))
+  const { container } = render(<App />)
+  expect(screen.queryByText(/casi lleno/)).toBeNull()
+  const ev = Array.from({ length: 2000 }, (_, i) => ({ id: `s${i}`, trackerId: 'gym', amount: 1, occurredAt: '2026-10-05T09:00:00' }))
+  vi.mocked(window.confirm).mockReturnValueOnce(true)
+  importFile(container, exportBackup(ev, { trackers: [], proposals: [] }, 'x'))
+  expect(await screen.findByText(/está casi lleno/)).toBeTruthy()
+})
+
+// --- persist() (ciclo 42) ---
+describe('persist', () => {
+  const orig = Object.getOwnPropertyDescriptor(navigator, 'storage')
+  const mock = (value: unknown) => Object.defineProperty(navigator, 'storage', { value, configurable: true })
+  afterEach(() => { if (orig) Object.defineProperty(navigator, 'storage', orig); else Reflect.deleteProperty(navigator, 'storage'); Reflect.deleteProperty(navigator, 'standalone') })
+  const flush = () => act(async () => { await Promise.resolve() })
+
+  test('U-P1 persist solo tras el primer guardado, una vez', async () => {
+    const persist = vi.fn(async () => true); mock({ persisted: async () => false, persist })
+    render(<App />); await flush()
+    expect(screen.getByText(/puede borrarlos/)).toBeTruthy()
+    expect(persist).not.toHaveBeenCalled()
+    fireEvent.click(btn('Cargar ejemplo')); await flush()
+    expect(persist).toHaveBeenCalledTimes(1)
+    expect(screen.getByText(/ha aceptado protegerlos/)).toBeTruthy()
+    go('HERO'); fireEvent.click(screen.getAllByRole('button', { name: /^\+/ })[0]); go('Inicio'); await flush()
+    expect(persist).toHaveBeenCalledTimes(1)
+  })
+
+  test('U-P2 ya persistido: no se pide', async () => {
+    const persist = vi.fn(); mock({ persisted: async () => true, persist })
+    render(<App />); await flush()
+    expect(screen.getByText(/ha aceptado protegerlos/)).toBeTruthy()
+    fireEvent.click(btn('Cargar ejemplo')); await flush()
+    expect(persist).not.toHaveBeenCalled()
+  })
+
+  test('U-P3 sin API no hay líneas ni errores', async () => {
+    mock(undefined)
+    render(<App />); await flush()
+    fireEvent.click(btn('Cargar ejemplo')); await flush()
+    expect(screen.queryByText(/puede borrarlos|ha aceptado protegerlos/)).toBeNull()
+  })
+
+  test('U-P4 línea de Safari solo con standalone false', async () => {
+    mock(undefined)
+    const { unmount } = render(<App />)
+    expect(screen.queryByText(/Safari puede borrar/)).toBeNull()
+    unmount()
+    Object.defineProperty(navigator, 'standalone', { value: false, configurable: true })
+    render(<App />)
+    expect(screen.getByText(/Safari puede borrar/)).toBeTruthy()
+  })
+})
+
+test('U44 «−» de Dieta en rango: avisa y Dieta se mantiene', async () => {
+  render(<App />)
+  openFood(); setGoal(); quick('1900'); go('HERO')
+  fireEvent.click(screen.getByRole('button', { name: /^Restar 1 .* a Dieta$/ }))
+  expect(screen.getAllByText(keptText('dieta')).length).toBe(2) // tarjeta + role=status
+  expect(statusText()).toContain(keptText('dieta'))
+  await vi.waitFor(() => expect(stored().filter((e: { trackerId: string }) => e.trackerId === 'dieta').reduce((n: number, e: { amount: number }) => n + e.amount, 0)).toBe(1))
 })

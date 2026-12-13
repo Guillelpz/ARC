@@ -520,6 +520,12 @@ export function clearMemo(store: Pick<Storage, 'removeItem'> = localStorage): bo
 }
 
 // ponytail: persist() es una petición; el navegador puede ignorarla (Safari borra tras 7 días sin uso). La garantía real es exportar.
-export function requestPersist(): void {
-  navigator.storage?.persisted?.().then(p => p || navigator.storage.persist()).catch(() => {})
+export function persistState(): Promise<boolean | null> {
+  const s = navigator.storage
+  return s?.persisted ? s.persisted().catch(() => null) : Promise.resolve(null)
+}
+export function requestPersist(): Promise<boolean | null> {
+  const s = navigator.storage
+  if (!s?.persisted || !s.persist) return Promise.resolve(null)
+  return s.persisted().then(p => p || s.persist()).catch(() => null)
 }

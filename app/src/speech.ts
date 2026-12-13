@@ -34,6 +34,8 @@ export const getRecognition = (): Ctor | undefined => {
 }
 export const speechSupported = () => getRecognition() !== undefined && navigator.onLine !== false
 export const isIosStandalone = () => (navigator as { standalone?: boolean }).standalone === true
+// Safari de iOS/iPadOS sin instalar: `standalone` solo existe ahí (false en el navegador, true en la PWA)
+export const isIosBrowser = () => (navigator as { standalone?: boolean }).standalone === false
 export const isStandaloneApp = () => isIosStandalone() || window.matchMedia?.('(display-mode: standalone)').matches === true
 // Idioma elegido en Ajustes, no el del sistema: con el móvil en inglés y la app en español, el dictado debe ser en español.
 export const speechLang = (): VoiceLang => loadVoicePrefs().lang ?? 'es-ES'

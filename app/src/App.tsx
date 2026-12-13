@@ -6,7 +6,7 @@ import { mergeBackup } from './core/merge'
 import { branchWeekly, clampAmount, localDate, todaySummary, undoneIds } from './core/stats'
 import { EXERCISES, GYM_TRACKER, allExercises, autoSession, beaten, ensureAuto, exerciseName, recordText, retractAuto, liveSets, setDays, gymDay, undoMany } from './core/gym'
 import { DIET_TRACKER, dietActive, dietDays, dietSync, withDiet } from './core/food'
-import { EMPTY_CUSTOM, EMPTY_FOOD, EMPTY_GYM, backupCurrent, backupDue, exportBackup, hasLastBackup, isDataKey, loadAll, loadLastExport, loadVoicePrefs, saveVoicePrefs, loadFoodPrivacy, saveFoodPrivacy, loadAiKey, hasAiKeyEntry, saveAiKey, clearAiKey, readAiKey, loadMemo, saveMemo, clearMemo, META_KEY, parseBackup, readLast, requestPersist, lockStorage, restoreLast, saveCustom, saveEvents, saveGym, saveLastExport, storageUsage, unlockStorage, type LoadProblem } from './core/storage'
+import { EMPTY_CUSTOM, EMPTY_FOOD, EMPTY_GYM, backupCurrent, backupDue, exportBackup, hasLastBackup, isDataKey, loadAll, loadLastExport, loadVoicePrefs, saveVoicePrefs, loadFoodPrivacy, saveFoodPrivacy, loadAiKey, hasAiKeyEntry, saveAiKey, clearAiKey, readAiKey, loadMemo, saveMemo, clearMemo, META_KEY, parseBackup, readLast, requestPersist, persistState, lockStorage, restoreLast, saveCustom, saveEvents, saveGym, saveLastExport, storageUsage, unlockStorage, type LoadProblem } from './core/storage'
 import { useFood, foodCount } from './useFood'
 import { forget, learn } from './core/memory'
 import { fetchOff } from './core/off'
@@ -36,7 +36,7 @@ import type { Gain } from './components/TrackerCard'
 import { SAVE_FAIL_TEXT } from './components/SaveFailBanner'
 import { STALE_TAB_TEXT, UpdateBanner } from './components/UpdateBanner'
 import { registerSW } from './pwa'
-import { KEPT_TEXT, liveText } from './components/liveText'
+import { keptText, liveText } from './components/liveText'
 import { LevelUpToast, OvertakeBanner, PassedBanner, RecordBanner, type Overtake, type RecordNotice, type Toast } from './components/LevelUpToast'
 
 const uuid = () => crypto.randomUUID()
@@ -127,9 +127,11 @@ export default function App() {
   // oxlint-disable-next-line react/set-state-in-effect -- ver ponytail
   useEffect(() => { const ok = saveGym(gym); if (ok !== null) setUnsaved(u => (u.gym === !ok ? u : { ...u, gym: !ok })) }, [gym])
   const [usage, setUsage] = useState(() => storageUsage())
-  // ponytail: con >3 MB, medir solo al entrar en Inicio (getItem copia cadenas grandes); hoy se mide también tras cada guardado hecho en Inicio.
+  const [usageTick, remeasure] = useReducer((n: number) => n + 1, 0)
+  // ponytail: se mide al entrar en Inicio y tras importar/fusionar/recuperar/borrar; lo que se apunta estando en Inicio no se vuelve a medir hasta volver a entrar.
+  // Debe ir DESPUÉS de los efectos de guardado (y de useFood): mide lo ya escrito en el mismo commit.
   // oxlint-disable-next-line react/set-state-in-effect -- medir tras guardar (mismo patrón que los efectos de guardado)
-  useEffect(() => { if (screen === 'home') setUsage(storageUsage()) }, [screen, events, custom, gym, food])
+  useEffect(() => { if (screen === 'home') setUsage(storageUsage()) }, [screen, usageTick])
   const saveFailed = unsaved.events || unsaved.custom || unsaved.gym || foodUnsaved
   // ponytail: si dos pestañas escriben en menos tiempo del que tarda en llegar el evento `storage`, la última escritura pisa a la otra.
   // Cerrarlo de verdad exige fusionar eventos o Web Locks.
@@ -173,6 +175,17 @@ export default function App() {
     const id = setTimeout(() => setKept(null), 3200)
     return () => clearTimeout(id)
   }, [kept])
+
+  const [persisted, setPersisted] = useState<boolean | null>(null)
+  useEffect(() => { void persistState().then(setPersisted) }, [])
+  const persistAsked = useRef(false)
+  // D1: persist() en el primer guardado de la sesión hecho por el usuario; nunca al arrancar (Firefox muestra un diálogo)
+  useEffect(() => {
+    if (persistAsked.current) return
+    if (events === loaded.events && custom === loaded.custom && gym === loaded.gym && food === loaded.food) return // arranque, también en el doble montaje de StrictMode
+    persistAsked.current = true
+    void requestPersist().then(setPersisted)
+  }, [events, custom, gym, food, loaded])
 
   const dietTracker = () => trackers.find(t => t.id === DIET_TRACKER)!
   function pushDiet(evs: ActivityEvent[]) { push(evs, dietTracker()) }
@@ -245,7 +258,7 @@ export default function App() {
     // Regla: día con series vivas ⇒ al menos 1 sesión de Gym. Si el deshacer o el «−» la rompe, se repone en el mismo guardado (neto 0).
     const extra = t.id === GYM_TRACKER && amount < 0 ? ensureAuto([...events, ev], gym.log, [day])
       : t.id === DIET_TRACKER && amount < 0 ? dietSync([...events, ev], food, [day], today, uuid) : [] // Dieta: «−» manual de un día en rango → se repone la automática (neto 0)
-    if (t.id === GYM_TRACKER && amount < 0 && extra.length) setKept({ trackerId: t.id, key: ev.id })
+    if (amount < 0 && extra.some(e => e.amount > 0) && (t.id === GYM_TRACKER || t.id === DIET_TRACKER)) setKept({ trackerId: t.id, key: ev.id })
     push([ev, ...extra], t)
     return amount + extra.length
   }
@@ -390,13 +403,13 @@ export default function App() {
     if (hasData && !backupCurrent()) return setNotice('No se pudo guardar la copia interna, así que no se ha borrado nada. Exporta una copia y vuelve a intentarlo.')
     setCanRestore(hasLastBackup())
     clearMemo()
-    setEvents([]); setCustom(EMPTY_CUSTOM); setGym(EMPTY_GYM); setFood(EMPTY_FOOD); setToast(null); setGain(null); setKept(null); setOvertake(null); setRecord(null)
+    remeasure(); setEvents([]); setCustom(EMPTY_CUSTOM); setGym(EMPTY_GYM); setFood(EMPTY_FOOD); setToast(null); setGain(null); setKept(null); setOvertake(null); setRecord(null)
   }
 
   async function exportData(): Promise<boolean> {
     const stamp = new Date().toISOString(), name = `rpg-life-tracker-${stamp.slice(0, 10)}.json`
     const text = exportBackup(events, custom, stamp, gym, food)
-    const done = () => { saveLastExport(stamp); setLastExport(stamp); requestPersist(); return true } // requestPersist en el primer gesto (no al arrancar: Firefox muestra un diálogo)
+    const done = () => { saveLastExport(stamp); setLastExport(stamp); void requestPersist().then(setPersisted); return true } // también al exportar (primer guardado de la sesión: ver efecto de persist; nunca al arrancar: Firefox muestra un diálogo)
     const file = new File([text], name, { type: 'application/json' })
     // ponytail: Chrome Android no comparte application/json (canShare = false) → descarga. Solo en la app instalada en táctil:
     // en escritorio (incluida la PWA instalada) la hoja de compartir no tiene «Guardar archivo».
@@ -430,7 +443,7 @@ export default function App() {
     setCanRestore(hasLastBackup())
     unlockStorage()
     const g = b.gym ?? EMPTY_GYM, f = b.food ?? EMPTY_FOOD // las reglas de sesiones y de Dieta también rigen al importar (normalmente no añaden nada)
-    setEvents(withAutos(b.events, g, f)); setCustom(b.custom); setGym(g); setFood(f); setToast(null); setGain(null); setKept(null); setOvertake(null)
+    remeasure(); setEvents(withAutos(b.events, g, f)); setCustom(b.custom); setGym(g); setFood(f); setToast(null); setGain(null); setKept(null); setOvertake(null)
     const nr = b.gym?.routines?.length ?? 0
     setNotice(`Copia importada: ${n} registros y ${m} misiones nuevas${nr > 0 ? ` y ${nr} rutinas` : ''}.`)
   }
@@ -453,7 +466,7 @@ export default function App() {
     if (hasData && !backupCurrent()) return setNotice('No se pudo guardar la copia interna, así que no se ha fusionado nada. Exporta una copia y vuelve a intentarlo.')
     setCanRestore(hasLastBackup()); unlockStorage()
     // una fusión puede juntar una serie viva de un dispositivo con la sesión retirada en el otro
-    setEvents(withAutos(r.events, r.gym, r.food)); setCustom(r.custom); setGym(r.gym); setFood(r.food); setToast(null); setGain(null); setKept(null); setOvertake(null)
+    remeasure(); setEvents(withAutos(r.events, r.gym, r.food)); setCustom(r.custom); setGym(r.gym); setFood(r.food); setToast(null); setGain(null); setKept(null); setOvertake(null)
     setNotice(`Copia fusionada: ${r.added} registros y ${r.trackersAdded} misiones nuevas${gymText}.`)
   }
 
@@ -473,14 +486,14 @@ export default function App() {
       : kLocal > 0 ? ` Esta copia es anterior al módulo Gym: tus ${kLocal} series de gym se conservan y los días con series vuelven a contar como sesión.` : ''
     if (!window.confirm(`¿Recuperar la copia guardada antes de tu último «Importar» o «Borrar todo»? Se reemplazan tus ${events.length} registros y ${custom.trackers.length} misiones nuevas por ${ev.length} y ${cu.trackers.length}.${r.dropped ? ` Se ignorarán ${r.dropped} elementos no válidos.` : ''}${r.fixed ? ` Se corregirán ${r.fixed} elementos con campos no válidos.` : ''}${gymText}${foodText} Lo que tienes ahora queda guardado como copia: si cambias de idea, pulsa otra vez «Recuperar copia anterior».`)) return
     if (!restoreLast(r)) return setNotice('No se pudo recuperar la copia, así que no se ha cambiado nada. Exporta una copia y vuelve a intentarlo.')
-    setEvents(ev2); setCustom(cu); setGym(gymF); setFood(foodF); setToast(null); setGain(null); setKept(null); setOvertake(null)
+    remeasure(); setEvents(ev2); setCustom(cu); setGym(gymF); setFood(foodF); setToast(null); setGain(null); setKept(null); setOvertake(null)
     setNotice(`Copia recuperada: ${ev.length} registros y ${cu.trackers.length} misiones nuevas.`)
   }
 
   return (
     <>
       {screen === 'home' && (
-        <HomeView usage={usage} game={game} summary={summary} gymToday={gymToday} onOpenGym={() => openGym('home')} foodToday={foodToday} onOpenFood={() => openFood('home')} focusHoy={focusHoy} onCapture={openCapture} onWriteNew={() => openManual()} weeks={weeks} partyStates={partyStates} archived={archived} onUnarchive={unarchive} onNavigate={goTo} onAdd={t => add(t, t.increment)} onUndo={undo}
+        <HomeView usage={usage} persisted={persisted} game={game} summary={summary} gymToday={gymToday} onOpenGym={() => openGym('home')} foodToday={foodToday} onOpenFood={() => openFood('home')} focusHoy={focusHoy} onCapture={openCapture} onWriteNew={() => openManual()} weeks={weeks} partyStates={partyStates} archived={archived} onUnarchive={unarchive} onNavigate={goTo} onAdd={t => add(t, t.increment)} onUndo={undo}
           onOpenParty={id => { setPartyId(id); go('party') }} onReset={reset} onLoadExample={events.length === 0 ? loadExample : undefined} onRestore={canRestore ? restore : undefined}
           onExport={exportData} onImport={importData} onMerge={mergeData} onImportError={() => setNotice('No se pudo leer el archivo.')} copy={copy}
           notice={notice} saveFailed={saveFailed} onDismissNotice={() => setNotice(null)} />
@@ -508,7 +521,7 @@ export default function App() {
       {overtake && !toast && (overtake.lost ? <PassedBanner o={overtake} lost={overtake.lost} /> : <OvertakeBanner o={overtake} />)}
       {/* ponytail: dos avisos seguidos con el mismo texto pueden no repetirse en el lector; añadir la key como texto oculto si molesta. */}
       {record && !toast && !overtake && <RecordBanner r={record} />}
-      <p role="status" className="sr-only">{saveFailed ? SAVE_FAIL_TEXT : liveText(toast, overtake) || (kept ? KEPT_TEXT : '')}</p>
+      <p role="status" className="sr-only">{saveFailed ? SAVE_FAIL_TEXT : liveText(toast, overtake) || (kept ? keptText(kept.trackerId) : '')}</p>
       <BottomNav screen={screen} onChange={goTo} />
       {stale ? <UpdateBanner tone={screen === 'hero' || screen === 'gym' || screen === 'food' ? 'hero' : screen === 'villain' ? 'villain' : 'app'} text={STALE_TAB_TEXT} onReload={() => location.reload()} />
         : update && <UpdateBanner tone={screen === 'hero' || screen === 'gym' || screen === 'food' ? 'hero' : screen === 'villain' ? 'villain' : 'app'} onReload={() => location.reload()} onClose={() => setUpdate(false)} />}
