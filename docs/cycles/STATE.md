@@ -1,6 +1,6 @@
 # Estado del workflow
 
-Ver `docs/WORKFLOW.md`. Ciclos 1–39 cerrados e implementados; ciclo 40 cerrado (docs eliminados el 2026-12-13, en el historial de git); ciclo 41 (P40.4 + P40.5) cerrado el 2026-12-13; ciclo 42 (P42.1 + P42.3) cerrado el 2026-12-13; ciclo 43 (P42.2) cerrado el 2026-12-13; no queda nada aprobado (workflow en pausa); docs del ciclo 41 eliminados el 2026-12-13 (en el historial de git) (prueba en iPhone hecha el 2026-10-15, sin fallos reportados). Las specs y documentos de los ciclos 1–22 se eliminaron el 2026-10-12, y los de los ciclos 23–28 la spec de Comida y los ciclos 29–31, la spec de integraciones y el ciclo 34 el 2026-10-15, y los del ciclo 39 (proposals, evaluation, review y analysis) el 2026-10-18; todos están en el historial de git.
+Ver `docs/WORKFLOW.md`. Ciclos 1–39 cerrados e implementados; ciclo 40 cerrado (docs eliminados el 2026-12-13, en el historial de git); ciclo 41 (P40.4 + P40.5) cerrado el 2026-12-13; ciclo 42 (P42.1 + P42.3) cerrado el 2026-12-13; ciclo 43 (P42.2) cerrado el 2026-12-13; no queda nada aprobado (workflow en pausa); docs de los ciclos 41, 42 y 43 (specs, `cycle-42/` y `cycle-43/`) eliminados el 2026-12-13 (en el historial de git) (prueba en iPhone hecha el 2026-10-15, sin fallos reportados). Las specs y documentos de los ciclos 1–22 se eliminaron el 2026-10-12, y los de los ciclos 23–28 la spec de Comida y los ciclos 29–31, la spec de integraciones y el ciclo 34 el 2026-10-15, y los del ciclo 39 (proposals, evaluation, review y analysis) el 2026-10-18; todos están en el historial de git.
 
 ## En curso
 
@@ -15,13 +15,13 @@ Arrancado por el usuario el 2026-12-13 con P40.4 y P40.5 (aprobadas en el ciclo 
 
 ## Ciclo 43 — Fechas por voz y olvidar la frase al deshacer
 
-Arrancado por el usuario el 2026-12-13 con P42.2 (aprobada en el ciclo 42; con los cambios de `cycle-42/evaluation.md`: solo fechas con número y mes juntos, sin «N/M» ni meses sueltos, sin tocar `OTHER_DAY_WORDS`; mapa id → frase en un `useRef` de App, solo hábitos). Spec `docs/TECH_SPEC-ciclo43.md` (T1-T3), sin decisiones nuevas. **Estado:** **cerrado** (merge f815b7a; review APROBADO a la primera, 3 menores; análisis en `cycle-43/analysis.md`). Push a origin pendiente del okay del usuario. Siguiente: ciclo 44 desde el paso 1 cuando el usuario lo pida.
+Arrancado por el usuario el 2026-12-13 con P42.2 (aprobada en el ciclo 42; con los cambios de `cycle-42/evaluation.md`, en el historial de git: solo fechas con número y mes juntos, sin «N/M» ni meses sueltos, sin tocar `OTHER_DAY_WORDS`; mapa id → frase en un `useRef` de App, solo hábitos). Spec `docs/TECH_SPEC-ciclo43.md` (T1-T3, eliminada, en el historial de git), sin decisiones nuevas. **Estado:** **cerrado** (merge f815b7a; review APROBADO a la primera, 3 menores; análisis en `cycle-43/analysis.md`, en el historial de git). Push a origin hecho. Siguiente: ciclo 44 desde el paso 1 cuando el usuario lo pida.
 
 ## Ciclo 42 — Proteger el almacenamiento y aviso de Dieta
 
-Arrancado el 2026-12-13. Spec `docs/TECH_SPEC-ciclo42.md` (T1-T4), sin decisiones nuevas. **Estado:** **cerrado** (merge 71f75bd; review APROBADO a la primera, 3 menores; análisis en `cycle-42/analysis.md`). Push a origin hecho. Siguiente: ciclo 43 con P42.2 (con los cambios de `cycle-42/evaluation.md`), empieza en el paso 4.
+Arrancado el 2026-12-13. Spec `docs/TECH_SPEC-ciclo42.md` (T1-T4, eliminada, en el historial de git), sin decisiones nuevas. **Estado:** **cerrado** (merge 71f75bd; review APROBADO a la primera, 3 menores; análisis en `cycle-42/analysis.md`, en el historial de git). Push a origin hecho. Siguiente: ciclo 43 con P42.2 (con los cambios de `cycle-42/evaluation.md`), empieza en el paso 4.
 
-Aprobado por el usuario el 2026-12-13 a partir de `cycle-42/evaluation.md`: **P42.1** (proteger el almacenamiento, con los cambios del evaluador) y después **P42.3** (aviso cuando el «−» repone la Dieta; requiere el ciclo 41 integrado). Decisiones: **D1:** `persist()` se pide en el primer guardado (se acepta el diálogo de Firefox). P42.2 → ciclo 43. P42.4 pospuesta otra vez.
+Aprobado por el usuario el 2026-12-13 a partir de `cycle-42/evaluation.md` (en el historial de git): **P42.1** (proteger el almacenamiento, con los cambios del evaluador) y después **P42.3** (aviso cuando el «−» repone la Dieta; requiere el ciclo 41 integrado). Decisiones: **D1:** `persist()` se pide en el primer guardado (se acepta el diálogo de Firefox). P42.2 → ciclo 43. P42.4 pospuesta otra vez.
 
 ## Ciclo 40 — Almacenamiento y voz sin clave
 
@@ -229,8 +229,8 @@ Decisiones vigentes del usuario (2026-10-12), no se reabren. Algunas frases del 
 | P24.6 | Nivel Gym propio (requiere peso corporal y cambia reglas de juego) | pospuesta |
 | P24.9 | G8 Sugerencia de sobrecarga progresiva | pospuesta |
 | P39.2 | Métricas de uso de Haiku (más «olvidar la frase al deshacer desde misiones») | pospuesta |
-| P40.3 | Open Food Facts: fichas solo por ración y saneamiento del código de barras | pospuesta |
-| P40.4 | Gym: editar rutinas, partir GymView, avisar al reponer la sesión | aprobada para el ciclo 41 |
-| P40.5 | «Escribir a mano» con Haiku y la clave del usuario (D2) | aprobada para el ciclo 41 |
+| P40.3 / P42.4 | Open Food Facts: fichas solo por ración y EAN duplicados al fusionar (P42.4 retoma P40.3) | pospuesta (otra vez en el ciclo 42) |
+| P40.4 | Gym: editar rutinas, partir GymView, avisar al reponer la sesión | implementada (ciclo 41) |
+| P40.5 | «Escribir a mano» con Haiku y la clave del usuario (D2) | implementada (ciclo 41) |
 | P24.11 | G10 Temporizador de descanso (= P39.4) | rechazada (2026-10-15, decisión del usuario) |
 | P13.4 | Endpoint de IA en servidor | no aprobada (2026-10-12: sin endpoint) |
