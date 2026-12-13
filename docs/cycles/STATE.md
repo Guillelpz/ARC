@@ -1,6 +1,6 @@
 # Estado del workflow
 
-Ver `docs/WORKFLOW.md`. Ciclos 1–39 cerrados e implementados; ciclo 40 cerrado (docs eliminados el 2026-12-13, en el historial de git); ciclo 41 (P40.4 + P40.5) cerrado el 2026-12-13; ciclo 42 (P42.1 + P42.3) cerrado el 2026-12-13; ciclo 43 con P42.2 (aprobada), sin arrancar (prueba en iPhone hecha el 2026-10-15, sin fallos reportados). Las specs y documentos de los ciclos 1–22 se eliminaron el 2026-10-12, y los de los ciclos 23–28 la spec de Comida y los ciclos 29–31, la spec de integraciones y el ciclo 34 el 2026-10-15, y los del ciclo 39 (proposals, evaluation, review y analysis) el 2026-10-18; todos están en el historial de git.
+Ver `docs/WORKFLOW.md`. Ciclos 1–39 cerrados e implementados; ciclo 40 cerrado (docs eliminados el 2026-12-13, en el historial de git); ciclo 41 (P40.4 + P40.5) cerrado el 2026-12-13; ciclo 42 (P42.1 + P42.3) cerrado el 2026-12-13; ciclo 43 (P42.2) arrancado el 2026-12-13, en el paso 4; docs del ciclo 41 eliminados el 2026-12-13 (en el historial de git) (prueba en iPhone hecha el 2026-10-15, sin fallos reportados). Las specs y documentos de los ciclos 1–22 se eliminaron el 2026-10-12, y los de los ciclos 23–28 la spec de Comida y los ciclos 29–31, la spec de integraciones y el ciclo 34 el 2026-10-15, y los del ciclo 39 (proposals, evaluation, review y analysis) el 2026-10-18; todos están en el historial de git.
 
 ## En curso
 
@@ -12,6 +12,10 @@ Ver `docs/WORKFLOW.md`. Ciclos 1–39 cerrados e implementados; ciclo 40 cerrado
 ## Ciclo 41 — Rutinas de Gym y «Escribir a mano» con Haiku
 
 Arrancado por el usuario el 2026-12-13 con P40.4 y P40.5 (aprobadas en el ciclo 40, D2). Pasos 1-3 omitidos. Spec `docs/TECH_SPEC-ciclo41.md` (T1-T7). **A1** aprobada por el usuario el 2026-12-13: el aviso de T4 sale también como línea visible en la tarjeta Gym (3,2 s). La decisión «IA solo heurística en producción» deja de valer con T5-T6 (Haiku con la clave del dispositivo, tras su aviso). **Estado:** **cerrado** (merge 6c1c70b; review APROBADO tras una vuelta, 3 menores; análisis en `cycle-41/analysis.md`). Push a origin hecho (86658b1).
+
+## Ciclo 43 — Fechas por voz y olvidar la frase al deshacer
+
+Arrancado por el usuario el 2026-12-13 con P42.2 (aprobada en el ciclo 42; con los cambios de `cycle-42/evaluation.md`: solo fechas con número y mes juntos, sin «N/M» ni meses sueltos, sin tocar `OTHER_DAY_WORDS`; mapa id → frase en un `useRef` de App, solo hábitos). **Paso 4** (tech-lead) en curso, en la rama `cycle-43`.
 
 ## Ciclo 42 — Proteger el almacenamiento y aviso de Dieta
 
