@@ -50,15 +50,21 @@ export function captureNorm(text: string): string {
 }
 
 const TODAY_RE = /\b(?:esta manana|por la manana|de la manana|this morning)\b/g
+const MONTHS = '(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|' +
+  'january|february|march|april|may|june|july|august|september|october|november|december)'
+const DATE_DAY = '(?<![\\d.])(?:[1-9]|[12]\\d|3[01])(?![\\d.])(?: (?:st|nd|rd|th))?' // «3rd» llega como «3 rd» tras captureNorm
+const NOT_QTY = `(?! (?:${[...ALL_UNITS, 'x', 'rep', 'reps', 'serie', 'series', 'set', 'sets'].join('|')})\\b)` // «I march 3 km» no es fecha
 const OTHER_DAY_RE = new RegExp('\\b(?:' + [
   'ayer', 'anteayer', 'antes de ayer', 'anoche', 'manana', 'pasado manana', 'el otro dia', 'la semana pasada', 'hace \\d+ (?:dia|dias|semana|semanas)',
   'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo',
   'yesterday', 'tomorrow', 'last night', 'the other day', 'last week', '\\d+ days? ago', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
+  `${DATE_DAY}(?: (?:de|of))? ${MONTHS}`, // el 3 de octubre, 3 octubre, 3 rd of may
+  `${MONTHS} (?:the )?${DATE_DAY}${NOT_QTY}`, // october 3, may 3 rd, may the 3 rd
 ].join('|') + ')\\b')
 const OTHER_DAY_WORDS: ReadonlySet<string> = new Set(['ayer', 'anteayer', 'anoche', 'manana', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo',
   'yesterday', 'tomorrow', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'morning'])
 // `t` ya normalizada con captureNorm.
-// ponytail: lista cerrada. Las fechas («el 3 de octubre») no se detectan; se añaden si aparecen en el uso real.
+// ponytail: lista cerrada + fechas con número y mes juntos (nombres completos ES/EN). «N/M», meses sueltos y ordinales o «uno» en palabra («el primero/uno de mayo») no cuentan: se guardan hoy.
 export const isOtherDay = (t: string): boolean => OTHER_DAY_RE.test(t.replace(TODAY_RE, ' '))
 
 // Cada número de `t` (ya con captureNorm) con la palabra que le sigue.

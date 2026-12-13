@@ -700,6 +700,10 @@ export function runSelfCheck() {
     ok(f('medité 10 minutos') === 'new/Medité/duration/10/baja' && f('hice 20 flexiones') === 'new/Flexiones/count/20/baja' && f('3 vasos de agua') === 'new/Agua/custom:vasos/3/media' &&
       f('ajedrez 1 hora') === 'new/Ajedrez/duration/60/baja/dup:Ajedrez' && !isReady(routeCapture('ajedrez 1 hora', ctx), ctx), 'CV10 nombre del hábito nuevo')
     ok(captureNorm('una hora') === '1 hora' && captureNorm('half an hour') === '30 min' && isOtherDay(captureNorm('el viernes')) && !isOtherDay(captureNorm('esta mañana')), 'CV11 captureNorm e isOtherDay')
+    ok(['el 3 de octubre corrí 5 km', 'el tres de octubre corrí 5 km', 'on October 3rd I ran 5 km', 'on the 3rd of may I read 10 pages', '3 octubre leí 20 páginas', 'may 3rd I ran 5 km']
+      .every(t => f(t) === 'other-day') && memoKey('el 3 de octubre corrí 5 km') === null && localFood('el 3 de octubre 200 g de arroz', []).kind === 'other-day', 'CV16 fechas con número y mes → otro día')
+    ok(['3 de 5', '3x5 press banca', '1/2 manzana', 'I may run 5 km', 'I march 3 km', 'corrí 5 km en octubre', '80kg bench press 5 reps'].every(t => !isOtherDay(captureNorm(t))) &&
+      f('corrí 5 km') === 'tracker/running/5/null', 'CV17 cantidades y meses sueltos no son fecha')
     {
       const ex = (t: string) => exactTracker(captureNorm(t), ctx.trackers, ALL_UNITS)?.id
       const two = [mk('Cold shower', 'count'), mk('Hot shower', 'count')]

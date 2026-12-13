@@ -1351,6 +1351,14 @@ test('U-C5 otro día: no guarda nada', async () => {
   expect(JSON.stringify(Object.entries(localStorage))).toBe(before)
 })
 
+test('U-C5b fecha con número y mes sin clave: no guarda nada', async () => {
+  ackVoice(); render(<App />)
+  setVoz('el 3 de octubre corrí 5 km'); const before = JSON.stringify(Object.entries(localStorage))
+  fireEvent.click(btn('Dictar'))
+  expect(await screen.findByText('Por voz solo se apunta hoy. Para otro día, hazlo a mano.')).toBeTruthy()
+  expect(JSON.stringify(Object.entries(localStorage))).toBe(before)
+})
+
 test('U-C8 Escribir a mano abre el formulario con lo oído', async () => {
   ackVoice(); render(<App />)
   setVoz('de la'); fireEvent.click(btn('Dictar'))
