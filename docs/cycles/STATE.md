@@ -11,7 +11,7 @@ Ver `docs/WORKFLOW.md`. Ciclos 1–39 cerrados e implementados; ciclo 40 cerrado
 
 ## Ciclo 41 — Rutinas de Gym y «Escribir a mano» con Haiku
 
-Arrancado por el usuario el 2026-12-13 con P40.4 y P40.5 (aprobadas en el ciclo 40, D2). Pasos 1-3 omitidos. **Paso 4** (tech-lead) en curso, en la rama `cycle-41`.
+Arrancado por el usuario el 2026-12-13 con P40.4 y P40.5 (aprobadas en el ciclo 40, D2). Pasos 1-3 omitidos. Spec `docs/TECH_SPEC-ciclo41.md` (T1-T7). **A1** aprobada por el usuario el 2026-12-13: el aviso de T4 sale también como línea visible en la tarjeta Gym (3,2 s). La decisión «IA solo heurística en producción» deja de valer con T5-T6 (Haiku con la clave del dispositivo, tras su aviso). **Paso 5** (implementer) en curso, en la rama `cycle-41`.
 
 ## Ciclo 40 — Almacenamiento y voz sin clave
 
