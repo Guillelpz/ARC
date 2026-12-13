@@ -32,7 +32,7 @@ type Props = {
   onUndoGym: (ids: string[]) => { retracted: boolean }
   onGymEdit: (draft: GymDraft) => void
   onGymIncomplete: (draft: GymDraft, missing: VoiceMissing[]) => void
-  onAdd: (trackerId: string, amount: number) => ActivityEvent | null
+  onAdd: (trackerId: string, amount: number, text: string) => ActivityEvent | null
   onUndoEvent: (t: Tracker, ev: ActivityEvent) => void
   onCreate: (h: NewHabit) => { tracker: Tracker; event: ActivityEvent }
   onUndoCreate: (t: Tracker, ev: ActivityEvent) => void
@@ -120,7 +120,7 @@ export function CaptureView(props: Props) {
         const tr = r.trackers.find(x => x.id === cmd.trackerId)
         if (!tr) { setRes({ k: 'unknown' }); setMode('idle'); focusMic(); return }
         if (cmd.confirm && cmd.amount !== null) { setMode('idle'); setRes({ k: 'ask', cmd, t: tr }); return }
-        const ev = cmd.amount !== null && cmd.problem === null ? r.onAdd(tr.id, cmd.amount) : null
+        const ev = cmd.amount !== null && cmd.problem === null ? r.onAdd(tr.id, cmd.amount, cmd.text) : null
         setMode('idle')
         if (ev) { r.onLearn(cmd); setRes({ k: 'trk', text: cmd.text, t: tr, ev, note: convNote(cmd.said, cmd.amount), food: cmd.food ?? null, fres: null }); focusMic() }
         else setRes({ k: 'form', text: cmd.text, t: tr, problem: cmd.problem, amount: cmd.amount })
@@ -192,14 +192,14 @@ export function CaptureView(props: Props) {
   function undoTracker() {
     if (res?.k !== 'trk') return
     ref.current.onUndoEvent(res.t, res.ev)
-    ref.current.onForget(res.text) // ponytail: deshacer después desde la pantalla de misiones no olvida la frase
+    ref.current.onForget(res.text)
     setRes({ k: 'undone', text: `Deshecho: +${res.ev.amount} ${unitFor(res.ev.amount, res.t.unit)} en ${res.t.name}.` }); focusMic()
   }
   // D1: «Apuntar» de «¿Apuntar en X?». No aprende (la frase no la ha confirmado Haiku).
   function confirmAsk() {
     if (res?.k !== 'ask') return
     const { cmd, t } = res
-    const ev = ref.current.onAdd(t.id, cmd.amount!)
+    const ev = ref.current.onAdd(t.id, cmd.amount!, cmd.text)
     if (ev) { setRes({ k: 'trk', text: cmd.text, t, ev, note: convNote(cmd.said, cmd.amount), food: cmd.food ?? null, fres: null }); focusMic() }
     else setRes({ k: 'form', text: cmd.text, t, problem: null, amount: cmd.amount })
   }
@@ -211,7 +211,7 @@ export function CaptureView(props: Props) {
   }
   function applyAmount(n: number) {
     if (res?.k !== 'form') return
-    const ev = ref.current.onAdd(res.t.id, n)
+    const ev = ref.current.onAdd(res.t.id, n, res.text)
     if (!ev) return
     setRes({ k: 'trk', text: res.text, t: res.t, ev, note: null, food: null, fres: null }); focusMic()
   }

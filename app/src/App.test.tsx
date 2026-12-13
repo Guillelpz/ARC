@@ -1568,6 +1568,26 @@ test('U-M2 Deshacer olvida la frase y la siguiente vuelve a llamar a fetch', asy
   } finally { vi.unstubAllGlobals() }
 })
 
+test('U-M4 deshacer desde misiones olvida la frase', async () => {
+  ackVoice(); localStorage.setItem('life-rpg-ai-key-v1', KEY2)
+  localStorage.setItem(MEMO, JSON.stringify({ v: 1, entries: [{ k: 'maquina piernas', kind: 'gym', id: 'leg-press' }] }))
+  const f = vi.fn().mockImplementation(() => Promise.resolve(aiReply({ ...legPress, kind: 'tracker', exerciseId: 'none', weight: null, reps: null, trackerId: 'running', amount: 5, amountUnit: 'km', unitWord: 'km' })))
+  vi.stubGlobal('fetch', f)
+  try {
+    render(<App />)
+    dictateHome('salí a trotar 5 km')
+    await screen.findByText(/^Registrado: Running/)
+    expect(f).toHaveBeenCalledTimes(1)
+    expect(memoEntries()).toHaveLength(2)
+    go('HERO')
+    fireEvent.click(await screen.findByRole('button', { name: /^Deshacer 5 km/ }))
+    await vi.waitFor(() => {
+      expect(memoEntries().map(e => e.k)).toEqual(['maquina piernas'])
+      expect(net('running')).toBe(0)
+    })
+  } finally { vi.unstubAllGlobals() }
+})
+
 test('U-M3 «Borrar todo» vacía la memoria y conserva la clave de IA; la copia no los lleva', async () => {
   localStorage.setItem('life-rpg-ai-key-v1', KEY2)
   localStorage.setItem(MEMO, JSON.stringify({ v: 1, entries: [{ k: 'maquina piernas', kind: 'gym', id: 'leg-press' }] }))

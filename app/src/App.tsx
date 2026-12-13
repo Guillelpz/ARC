@@ -328,15 +328,23 @@ export default function App() {
   const learnCapture = (c: CaptureCommand) => { const m = loadMemo(), n = learn(m, c); if (n !== m) saveMemo(n) }
   const forgetCapture = (text: string) => { const m = loadMemo(), n = forget(m, text); if (n !== m) saveMemo(n) }
 
-  const undo = (t: Tracker, e: ActivityEvent) => add(t, -e.amount, e.occurredAt.slice(0, 10), e)
+  // ponytail: solo en memoria de sesión (tras recargar, deshacer no olvida) y solo hábitos; deshacer series de Gym o entradas de Comida desde sus pantallas no olvida la frase.
+  const capturedRef = useRef(new Map<string, string>()) // id del evento de la captura → frase dicha
+
+  const undo = (t: Tracker, e: ActivityEvent) => {
+    const text = capturedRef.current.get(e.id)
+    if (text !== undefined) { capturedRef.current.delete(e.id); forgetCapture(text) }
+    return add(t, -e.amount, e.occurredAt.slice(0, 10), e)
+  }
 
   // Captura: apunta hoy y devuelve el evento (para «Deshacer»/«Editar»).
-  function captureAdd(trackerId: string, amount: number): ActivityEvent | null {
+  function captureAdd(trackerId: string, amount: number, text: string): ActivityEvent | null {
     const t = trackers.find(x => x.id === trackerId)
     const a = t ? clampAmount(events, t.id, today, amount) : 0
     if (!t || !a) return null
     const ev: ActivityEvent = { id: crypto.randomUUID(), trackerId: t.id, amount: a, occurredAt: nowStamp(today) }
     push([ev], t)
+    capturedRef.current.set(ev.id, text)
     return ev
   }
 
