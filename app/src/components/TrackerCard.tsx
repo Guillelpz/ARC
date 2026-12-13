@@ -30,9 +30,9 @@ const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '±0')
 // km/min se añaden a la diferencia; sesiones/clases/unidades no
 const withUnit = (n: string, unit: string) => (unit === 'km' || unit === 'min' ? `${n} ${unit}` : n)
 
-type Props = { stats: TrackerStats; gain: Gain | null; dayTotal: number; dayNote?: string; today: string; history: HistoryRow[]; weeks: WeekRow[]; onUndo: (e: HistoryRow['event']) => void; onAdd: (amount: number) => void; countsIn: string[]; onSave?: (t: Tracker) => void; nameTaken?: (name: string) => boolean; proposable?: Party[]; proposals?: { party: string; result: VoteResult }[]; onPropose?: (partyIds: string[]) => void }
+type Props = { note?: string; stats: TrackerStats; gain: Gain | null; dayTotal: number; dayNote?: string; today: string; history: HistoryRow[]; weeks: WeekRow[]; onUndo: (e: HistoryRow['event']) => void; onAdd: (amount: number) => void; countsIn: string[]; onSave?: (t: Tracker) => void; nameTaken?: (name: string) => boolean; proposable?: Party[]; proposals?: { party: string; result: VoteResult }[]; onPropose?: (partyIds: string[]) => void }
 
-export function TrackerCard({ stats, gain, dayTotal, dayNote, today, history, weeks, onUndo, onAdd, countsIn, onSave, nameTaken, proposable, proposals, onPropose }: Props) {
+export function TrackerCard({ note, stats, gain, dayTotal, dayNote, today, history, weeks, onUndo, onAdd, countsIn, onSave, nameTaken, proposable, proposals, onPropose }: Props) {
   const { tracker: t, week, diff, allTime, goalPct, xp } = stats
   const Icon = ICONS[t.id] ?? Sparkles
   const c = THEME[t.branch]
@@ -213,6 +213,7 @@ export function TrackerCard({ stats, gain, dayTotal, dayNote, today, history, we
             {valid ? `+${n} ${t.unit}${dayNote ? ` · ${dayNote}` : ''}` : t.buttonLabel}
           </button>
         </div>
+        {note && <p aria-hidden className={`text-xs leading-5 ${c.muted}`}>{note}</p>}
         {proposable && proposable.length > 0 && (
           <button type="button" onClick={() => { setPicked([]); setProposing(true) }} aria-label={`Proponer ${t.name} a una party`}
             className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 ${c.chip}`}>

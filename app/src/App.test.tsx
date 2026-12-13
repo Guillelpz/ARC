@@ -4,6 +4,7 @@ import { act, cleanup, configure, fireEvent, render, screen, within } from '@tes
 import App from './App'
 import { FoodMeals } from './components/FoodMeals'
 import { exportBackup, unlockStorage } from './core/storage'
+import { KEPT_TEXT } from './components/liveText'
 import { SAVE_FAIL_TEXT } from './components/SaveFailBanner'
 import { STALE_TAB_TEXT } from './components/UpdateBanner'
 import { downscale } from './image'
@@ -883,6 +884,18 @@ test('U41 editar rutina: renombrar, subir, +1 serie, duplicado, quitar y cancela
   expect((screen.getByRole('button', { name: 'Quitar Press banca' }) as HTMLButtonElement).disabled).toBe(true)
   fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
   expect(gymStored().routines[0].items).toHaveLength(2)
+})
+
+test('U42 «−» de la sesión de Gym con series ese día: avisa y la sesión se mantiene', () => {
+  render(<App />)
+  go('HERO')
+  expect((screen.getByRole('button', { name: /^Restar 1 .* a Gym$/ }) as HTMLButtonElement).disabled).toBe(true)
+  openGym(); logSet('100', '5')
+  go('HERO')
+  fireEvent.click(screen.getByRole('button', { name: /^Restar 1 .* a Gym$/ }))
+  expect(screen.getAllByText(KEPT_TEXT).length).toBe(2) // tarjeta + role=status
+  expect(statusText()).toContain(KEPT_TEXT)
+  expect(gymEvents().reduce((n: number, e: { amount: number }) => n + e.amount, 0)).toBe(1)
 })
 
 // Reconocimiento de voz simulado: dice `window.__voz` al empezar
