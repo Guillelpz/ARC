@@ -465,7 +465,7 @@ export function saveVoicePrefs(p: VoicePrefs, store: Pick<Storage, 'setItem'> = 
 
 // Avisos de privacidad de las integraciones de Comida (ISO de aceptación): fuera de copias, fusión, `backupCurrent`, «Recuperar» y «Borrar todo».
 export const FOOD_PRIVACY_KEY = 'life-rpg-food-privacy-v1'
-export type FoodPrivacy = { off?: string; label?: string }
+export type FoodPrivacy = { off?: string; label?: string; manual?: string } // manual: aviso de «Escribir a mano» con Haiku
 
 export function loadFoodPrivacy(store: Pick<Storage, 'getItem'> = localStorage): FoodPrivacy {
   try {
@@ -473,7 +473,7 @@ export function loadFoodPrivacy(store: Pick<Storage, 'getItem'> = localStorage):
     if (raw === null) return {}
     const v = json(raw)
     if (!isObj(v)) return {}
-    return { ...(typeof v.off === 'string' && { off: v.off }), ...(typeof v.label === 'string' && { label: v.label }) }
+    return { ...(typeof v.off === 'string' && { off: v.off }), ...(typeof v.label === 'string' && { label: v.label }), ...(typeof v.manual === 'string' && { manual: v.manual }) }
   } catch { return {} }
 }
 

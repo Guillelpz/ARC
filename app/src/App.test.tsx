@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { act, cleanup, configure, fireEvent, render, screen, within } from '@testing-library/react'
 import App from './App'
 import { FoodMeals } from './components/FoodMeals'
@@ -896,6 +896,56 @@ test('U42 «−» de la sesión de Gym con series ese día: avisa y la sesión s
   expect(screen.getAllByText(KEPT_TEXT).length).toBe(2) // tarjeta + role=status
   expect(statusText()).toContain(KEPT_TEXT)
   expect(gymEvents().reduce((n: number, e: { amount: number }) => n + e.amount, 0)).toBe(1)
+})
+
+describe('U43 «Escribir a mano» con Haiku y aviso de privacidad', () => {
+  const PV = 'life-rpg-food-privacy-v1'
+  const haikuOk = () => vi.fn().mockResolvedValue(new Response(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ branch: 'villain', confidence: 'alta', type: 'count', reason: 'Vicio', matchId: 'none' }) }] }), { status: 200 }))
+  const analyze = async () => {
+    render(<App />); go('Nuevo'); fireEvent.click(btn('Escribir a mano'))
+    fireEvent.change(screen.getByLabelText('¿Qué has hecho?'), { target: { value: 'meditar' } })
+    fireEvent.click(btn(/Analizar con IA/))
+  }
+  afterEach(() => vi.unstubAllGlobals())
+
+  test('Entendido guarda manual, llama una vez a Anthropic y muestra la propuesta', async () => {
+    localStorage.setItem(AIK, KEY); const f = haikuOk(); vi.stubGlobal('fetch', f)
+    await analyze()
+    expect(screen.getByRole('heading', { name: 'Antes de analizar con IA' })).toBeTruthy()
+    expect(f).not.toHaveBeenCalled()
+    fireEvent.click(btn('Entendido'))
+    expect(await screen.findByText('La IA propone: VILLAIN')).toBeTruthy()
+    expect(f).toHaveBeenCalledTimes(1)
+    expect(String(f.mock.calls[0][0])).toContain('api.anthropic.com')
+    expect(JSON.parse(localStorage.getItem(PV)!).manual).toBeTruthy()
+    expect(exportBackup([], { trackers: [], proposals: [] }, 'x')).not.toContain('manual')
+  })
+  test('con el aviso aceptado no sale el panel', async () => {
+    localStorage.setItem(AIK, KEY); localStorage.setItem(PV, JSON.stringify({ manual: '2026-10-01T10:00:00.000Z' })); const f = haikuOk(); vi.stubGlobal('fetch', f)
+    await analyze()
+    expect(screen.queryByRole('heading', { name: 'Antes de analizar con IA' })).toBeNull()
+    expect(await screen.findByText('La IA propone: VILLAIN')).toBeTruthy()
+    expect(f).toHaveBeenCalledTimes(1)
+  })
+  test('Sin IA: heurística, sin fetch y sin guardar manual', async () => {
+    localStorage.setItem(AIK, KEY); const f = haikuOk(); vi.stubGlobal('fetch', f)
+    await analyze()
+    fireEvent.click(btn('Sin IA'))
+    expect(await screen.findByText('La IA propone: HERO')).toBeTruthy()
+    expect(f).not.toHaveBeenCalled(); expect(localStorage.getItem(PV)).toBeNull()
+  })
+  test('sin clave: sin panel y sin fetch', async () => {
+    const f = haikuOk(); vi.stubGlobal('fetch', f)
+    await analyze()
+    expect(screen.queryByRole('heading', { name: 'Antes de analizar con IA' })).toBeNull()
+    expect(await screen.findByText('La IA propone: HERO')).toBeTruthy()
+    expect(f).not.toHaveBeenCalled()
+  })
+  test('fetch que rechaza: propuesta heurística', async () => {
+    localStorage.setItem(AIK, KEY); localStorage.setItem(PV, JSON.stringify({ manual: '2026-10-01T10:00:00.000Z' })); vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('x')))
+    await analyze()
+    expect(await screen.findByText('La IA propone: HERO')).toBeTruthy()
+  })
 })
 
 // Reconocimiento de voz simulado: dice `window.__voz` al empezar

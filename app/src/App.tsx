@@ -101,7 +101,7 @@ export default function App() {
     const key = loadAiKey()
     return key ? askLabel(img.data, key) : { ok: false, error: 'auth' }
   }
-  const ackFood = (k: 'off' | 'label') => { const next = { ...loadFoodPrivacy(), [k]: new Date().toISOString() }; saveFoodPrivacy(next); setFoodAck(next) }
+  const ackFood = (k: 'off' | 'label' | 'manual') => { const next = { ...loadFoodPrivacy(), [k]: new Date().toISOString() }; saveFoodPrivacy(next); setFoodAck(next) }
   const ackVoice = () => { saveVoicePrefs({ ...loadVoicePrefs(), privacyAck: new Date().toISOString() }); setVoiceAck(true) }
 
   const [, refresh] = useReducer((n: number) => n + 1, 0)
@@ -495,7 +495,7 @@ export default function App() {
               onGymEdit={d => openGymWith(d, editNote(d, activeExercises, gym.unit ?? 'kg'))} onGymIncomplete={(d, missing: VoiceMissing[]) => openGymWith(d, incompleteNote(missing))}
               onCreate={captureCreate} onUndoCreate={undoCreate} onGoToMissions={go} onManual={openManual} onBusy={b => { captureBusy.current = b }}
               foods={food.foods} onSaveFood={adds => foodHandlers.addVoice(adds, today)} onUndoFood={foodHandlers.undoVoice} onOpenFood={openFoodWith} />
-          : <UnknownView key={manualText} initialText={manualText} trackers={trackers} parties={PARTIES} onCreate={create} onAdd={add} onPropose={propose} onGoToMissions={go} onUnarchive={unarchive} onClassify={(text, list) => classifyAI(text, list, null, false)} />
+          : <UnknownView key={manualText} initialText={manualText} trackers={trackers} parties={PARTIES} onCreate={create} onAdd={add} onPropose={propose} onGoToMissions={go} onUnarchive={unarchive} onClassify={(text, list, useAi) => classifyAI(text, list, useAi ? loadAiKey() : null, navigator.onLine !== false)} ai={{ notice: aiKey.hint !== null && foodAck.manual === undefined, onAck: () => ackFood('manual') }} />
       )}
       {screen === 'party' && (
         <PartyView states={partyStates} selectedId={partyId} onSelect={setPartyId} global={game} today={today} />

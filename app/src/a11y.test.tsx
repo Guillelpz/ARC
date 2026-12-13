@@ -32,6 +32,14 @@ test('A3 HERO', async () => { render(<App />); example(); go('HERO'); expect(awa
 test('A4 VILLAIN', async () => { render(<App />); example(); go('VILLAIN'); expect(await serious()).toEqual([]) })
 test('A5 Nuevo: captura con el aviso de privacidad', async () => { render(<App />); go('Nuevo'); expect(screen.getByRole('heading', { name: 'Privacidad de la voz' })).toBeTruthy(); expect(await serious()).toEqual([]) })
 test('A-C1 Nuevo a mano', async () => { render(<App />); go('Nuevo'); fireEvent.click(screen.getByRole('button', { name: 'Escribir a mano' })); expect(await serious()).toEqual([]) })
+test('A-C2 Nuevo a mano con el aviso de la IA', async () => {
+  localStorage.setItem('life-rpg-ai-key-v1', 'sk-ant-test-0000000000000000')
+  render(<App />); go('Nuevo'); fireEvent.click(screen.getByRole('button', { name: 'Escribir a mano' }))
+  fireEvent.change(screen.getByLabelText('¿Qué has hecho?'), { target: { value: 'meditar' } })
+  fireEvent.click(screen.getByRole('button', { name: /Analizar con IA/ }))
+  expect(screen.getByRole('heading', { name: 'Antes de analizar con IA' })).toBeTruthy()
+  expect(await serious()).toEqual([])
+})
 test('A6 Party', async () => { render(<App />); example(); go('Party'); expect(await serious()).toEqual([]) })
 
 test('U19 liveText de banners', () => {
