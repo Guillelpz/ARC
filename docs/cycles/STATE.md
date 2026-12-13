@@ -15,7 +15,7 @@ Arrancado por el usuario el 2026-12-13 con P40.4 y P40.5 (aprobadas en el ciclo 
 
 ## Ciclo 42 — Proteger el almacenamiento y aviso de Dieta
 
-**Paso 4** (tech-lead) en curso, en la rama `cycle-42` (arrancado el 2026-12-13).
+Arrancado el 2026-12-13. Spec `docs/TECH_SPEC-ciclo42.md` (T1-T4), sin decisiones nuevas. **Paso 5** (implementer) en curso, en la rama `cycle-42`.
 
 Aprobado por el usuario el 2026-12-13 a partir de `cycle-42/evaluation.md`: **P42.1** (proteger el almacenamiento, con los cambios del evaluador) y después **P42.3** (aviso cuando el «−» repone la Dieta; requiere el ciclo 41 integrado). Decisiones: **D1:** `persist()` se pide en el primer guardado (se acepta el diálogo de Firefox). P42.2 → ciclo 43. P42.4 pospuesta otra vez.
 
