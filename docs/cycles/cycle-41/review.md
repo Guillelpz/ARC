@@ -1,6 +1,6 @@
 # Review ciclo 41
 
-Veredicto: **CAMBIOS**
+Veredicto: **APROBADO** (segunda vuelta: el bloqueante 1 queda corregido en 9296ce1; `choice: 'ai'|'local'|null'`, `analyze` usa `run(false)` con `local`, test nuevo «Sin IA, Volver y analizar de nuevo». `onClassify` es el único camino a `classifyAI` y solo se llama desde `run`; no quedan otros envíos sin aviso. 329/329 según el orquestador.)
 
 Build, lint y test en verde según el orquestador (328/328). Revisado `main...cycle-41` contra `docs/TECH_SPEC-ciclo41.md`, sin `docs/cycles/cycle-42/*` ni `STATE.md`.
 
