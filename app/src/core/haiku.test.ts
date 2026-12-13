@@ -4,7 +4,8 @@ import { TRACKERS } from './trackers'
 import type { Memo } from './memory'
 import { routeCapture, type CaptureCtx } from './capture'
 import { askLabel } from './label'
-import { HAIKU_VOICE_MODEL, askCapture, askHaiku, interpretCapture, interpretFood, interpretGym, postHaiku } from './haiku'
+import { classify, findSimilar } from './classify'
+import { HAIKU_VOICE_MODEL, askCapture, classifyAI, askHaiku, interpretCapture, interpretFood, interpretGym, postHaiku } from './haiku'
 
 const KEY = 'sk-ant-test-0000000000000000'
 const reply = (o: unknown, extra: Record<string, unknown> = {}) => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(o) }], ...extra })
@@ -289,5 +290,35 @@ describe('comida (ciclo 38)', () => {
     expect(m).toMatchObject({ kind: 'food', source: 'memory', items: [{ foodId: 'rice-white-cooked', portion: { qty: 300 } }] })
     await interpretFood('arroz de todos los dias', [], KEY, true, [{ k: 'arroz todos dias', kind: 'food', id: 'rice-white-cooked' }], f)
     expect(f).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('classifyAI', () => {
+  const text = 'cerveza con amigos'
+  const heur = { ...classify(text), matchId: findSimilar(text, TRACKERS)?.id }
+  const good = { branch: 'villain', confidence: 'alta', type: 'count', reason: 'Alcohol', matchId: 'none' }
+  test('con clave: la peticion y el resultado de la IA', async () => {
+    const f = mock(() => ok(reply(good)))
+    const r = await classifyAI(text, TRACKERS, KEY, true, f)
+    expect(r).toMatchObject({ branch: 'villain', reason: 'Alcohol', matchId: undefined })
+    const [url, init] = f.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('https://api.anthropic.com/v1/messages')
+    expect(init.headers).toMatchObject({ 'x-api-key': KEY })
+    expect(JSON.parse(init.body as string).model).toBe(HAIKU_VOICE_MODEL)
+  })
+  test('sin clave o sin conexion: heuristica sin fetch', async () => {
+    const f = mock(() => ok(reply(good)))
+    expect(await classifyAI(text, TRACKERS, null, true, f)).toEqual(heur)
+    expect(await classifyAI(text, TRACKERS, KEY, false, f)).toEqual(heur)
+    expect(f).not.toHaveBeenCalled()
+  })
+  test.each([
+    ['401', () => ok({}, 401)], ['429', () => ok({}, 429)], ['red caida', () => Promise.reject(new TypeError('x'))],
+    ['timeout', () => Promise.reject(new DOMException('x', 'AbortError'))], ['JSON invalido', () => ok({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'hola' }] })],
+    ['refusal', () => ok(reply(good, { stop_reason: 'refusal' }))],
+  ])('%s: heuristica, sin lanzar y sin la clave en consola', async (_n, impl) => {
+    const spies = (['log', 'warn', 'error'] as const).map(k => vi.spyOn(console, k).mockImplementation(() => {}))
+    expect(await classifyAI(text, TRACKERS, KEY, true, mock(impl))).toEqual(heur)
+    expect(JSON.stringify(spies.map(s => s.mock.calls))).not.toContain(KEY)
   })
 })

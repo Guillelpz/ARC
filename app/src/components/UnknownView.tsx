@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ArchiveRestore, Check, CircleAlert, Sparkles, X } from 'lucide-react'
 import type { Branch, Classification, Party, Tracker, TrackerDraft, VoteResult } from '../core/types'
-import { TYPE_DEFAULTS, buttonLabel, classifyAI, createTracker, findSimilar, isValidName, isValidUnit, normalizeText, trackerName } from '../core/classify'
+import { TYPE_DEFAULTS, buttonLabel, createTracker, findSimilar, isValidName, isValidUnit, normalizeText, trackerName } from '../core/classify'
 import { vote } from '../core/party'
 import { Segmented } from './Segmented'
 import { BRANCH_BTN, BTN, CARD, LABEL, PRESS } from './branchTone'
@@ -14,6 +14,7 @@ type Props = {
   onPropose: (trackerId: string, partyIds: string[]) => void
   onGoToMissions: (b: Branch) => void
   onUnarchive: (t: Tracker) => void
+  onClassify: (text: string, trackers: Tracker[]) => Promise<Classification>
   initialText?: string
 }
 
@@ -28,7 +29,7 @@ const TYPES: { value: Tracker['type']; label: string }[] = [
   { value: 'custom', label: 'Otro' },
 ]
 
-export function UnknownView({ trackers, parties, onCreate, onAdd, onPropose, onGoToMissions, onUnarchive, initialText = '' }: Props) {
+export function UnknownView({ trackers, parties, onCreate, onAdd, onPropose, onGoToMissions, onUnarchive, onClassify, initialText = '' }: Props) {
   const [step, setStep] = useState<Step>('write')
   const [text, setText] = useState(initialText)
   const [ai, setAi] = useState<Classification | null>(null)
@@ -48,7 +49,7 @@ export function UnknownView({ trackers, parties, onCreate, onAdd, onPropose, onG
   async function analyze() {
     if (!canAnalyze || loading) return
     setLoading(true)
-    const c = await classifyAI(text, active)
+    const c = await onClassify(text, active)
     setLoading(false)
     setAi(c)
     setDraft({ name: trackerName(text), branch: c.branch, type: c.type, xpPerUnit: c.xpPerUnit })

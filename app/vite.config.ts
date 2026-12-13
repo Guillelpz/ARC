@@ -27,26 +27,15 @@ function serviceWorker(kill: boolean): Plugin {
   }
 }
 
-export default defineConfig(({ command, mode }) => {
-  // sin prefijo VITE_: la key la lee el proxy y nunca entra al bundle
+export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  const key = env.ANTHROPIC_API_KEY
   const kill = env.SW_KILL === '1'
-  // ponytail: IA solo en `npm run dev` y con key; un build (también `vite preview`) usa la heurística sin llamar. Endpoint real: P13.4.
-  const proxy = key ? {
-    '/api/claude': {
-      target: 'https://api.anthropic.com',
-      changeOrigin: true,
-      rewrite: () => '/v1/messages',
-      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-    },
-  } : undefined
   return {
     base: env.BASE_PATH || '/', // p. ej. '/<repo>/' en GitHub Pages; vacío = raíz (dev, Cloudflare)
-    define: { __AI_PROXY__: JSON.stringify(command === 'serve' && !!key), __SW_KILL__: JSON.stringify(kill) },
+    define: { __SW_KILL__: JSON.stringify(kill) },
     // el módulo `?url` del wasm se llama «zxing_reader»; se renombra para que el chunk de entrada no contenga «zxing» (spec 35.2)
     build: { rolldownOptions: { output: { chunkFileNames: (c: { name: string }) => c.name.includes('zxing') ? 'assets/scanwasm-[hash].js' : 'assets/[name]-[hash].js' } } },
-    plugins: [react(), tailwindcss(), serviceWorker(kill)], server: { proxy },
+    plugins: [react(), tailwindcss(), serviceWorker(kill)],
     // solo para la prueba de voz en iPhone con un túnel (docs/TECH_SPEC-voz-gym.md T1); no afecta a dev ni al build
     preview: { allowedHosts: ['.trycloudflare.com'] },
   }

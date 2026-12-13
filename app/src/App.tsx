@@ -12,7 +12,7 @@ import { forget, learn } from './core/memory'
 import { fetchOff } from './core/off'
 import { askLabel, type LabelResult } from './core/label'
 import { downscale } from './image'
-import { askHaiku, interpretCapture, interpretFood, interpretGym, type HaikuError } from './core/haiku'
+import { askHaiku, classifyAI, interpretCapture, interpretFood, interpretGym, type HaikuError } from './core/haiku'
 import type { CaptureCommand, NewHabit } from './core/capture'
 import type { FoodItem } from './core/foodVoice'
 import { TYPE_DEFAULTS, createTracker } from './core/classify'
@@ -495,7 +495,7 @@ export default function App() {
               onGymEdit={d => openGymWith(d, editNote(d, activeExercises, gym.unit ?? 'kg'))} onGymIncomplete={(d, missing: VoiceMissing[]) => openGymWith(d, incompleteNote(missing))}
               onCreate={captureCreate} onUndoCreate={undoCreate} onGoToMissions={go} onManual={openManual} onBusy={b => { captureBusy.current = b }}
               foods={food.foods} onSaveFood={adds => foodHandlers.addVoice(adds, today)} onUndoFood={foodHandlers.undoVoice} onOpenFood={openFoodWith} />
-          : <UnknownView key={manualText} initialText={manualText} trackers={trackers} parties={PARTIES} onCreate={create} onAdd={add} onPropose={propose} onGoToMissions={go} onUnarchive={unarchive} />
+          : <UnknownView key={manualText} initialText={manualText} trackers={trackers} parties={PARTIES} onCreate={create} onAdd={add} onPropose={propose} onGoToMissions={go} onUnarchive={unarchive} onClassify={(text, list) => classifyAI(text, list, null, false)} />
       )}
       {screen === 'party' && (
         <PartyView states={partyStates} selectedId={partyId} onSelect={setPartyId} global={game} today={today} />
