@@ -15,7 +15,7 @@ Arrancado por el usuario el 2026-12-13 con P40.4 y P40.5 (aprobadas en el ciclo 
 
 ## Ciclo 42 — Proteger el almacenamiento y aviso de Dieta
 
-Arrancado el 2026-12-13. Spec `docs/TECH_SPEC-ciclo42.md` (T1-T4), sin decisiones nuevas. **Estado:** **cerrado** (merge 71f75bd; review APROBADO a la primera, 3 menores; análisis en `cycle-42/analysis.md`). Push a origin pendiente del okay del usuario. Siguiente: ciclo 43 con P42.2 (con los cambios de `cycle-42/evaluation.md`), empieza en el paso 4.
+Arrancado el 2026-12-13. Spec `docs/TECH_SPEC-ciclo42.md` (T1-T4), sin decisiones nuevas. **Estado:** **cerrado** (merge 71f75bd; review APROBADO a la primera, 3 menores; análisis en `cycle-42/analysis.md`). Push a origin hecho. Siguiente: ciclo 43 con P42.2 (con los cambios de `cycle-42/evaluation.md`), empieza en el paso 4.
 
 Aprobado por el usuario el 2026-12-13 a partir de `cycle-42/evaluation.md`: **P42.1** (proteger el almacenamiento, con los cambios del evaluador) y después **P42.3** (aviso cuando el «−» repone la Dieta; requiere el ciclo 41 integrado). Decisiones: **D1:** `persist()` se pide en el primer guardado (se acepta el diálogo de Firefox). P42.2 → ciclo 43. P42.4 pospuesta otra vez.
 
