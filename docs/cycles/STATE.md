@@ -1,6 +1,6 @@
 # Estado del workflow
 
-Ver `docs/WORKFLOW.md`. Ciclos 1–39 cerrados e implementados; ciclo 40 cerrado (docs eliminados el 2026-12-13, en el historial de git); ciclo 41 aprobado (P40.4 + P40.5), sin arrancar (prueba en iPhone hecha el 2026-10-15, sin fallos reportados). Las specs y documentos de los ciclos 1–22 se eliminaron el 2026-10-12, y los de los ciclos 23–28 la spec de Comida y los ciclos 29–31, la spec de integraciones y el ciclo 34 el 2026-10-15, y los del ciclo 39 (proposals, evaluation, review y analysis) el 2026-10-18; todos están en el historial de git.
+Ver `docs/WORKFLOW.md`. Ciclos 1–39 cerrados e implementados; ciclo 40 cerrado (docs eliminados el 2026-12-13, en el historial de git); ciclo 41 (P40.4 + P40.5) arrancado el 2026-12-13, en el paso 4 (prueba en iPhone hecha el 2026-10-15, sin fallos reportados). Las specs y documentos de los ciclos 1–22 se eliminaron el 2026-10-12, y los de los ciclos 23–28 la spec de Comida y los ciclos 29–31, la spec de integraciones y el ciclo 34 el 2026-10-15, y los del ciclo 39 (proposals, evaluation, review y analysis) el 2026-10-18; todos están en el historial de git.
 
 ## En curso
 
@@ -8,6 +8,10 @@ Ver `docs/WORKFLOW.md`. Ciclos 1–39 cerrados e implementados; ciclo 40 cerrado
 - Ciclo 26 (registro de series de Gym por voz) — **cerrado** (merge 163eb2c, push a origin; análisis en `cycle-26/analysis.md`, en el historial de git). T8 probado en iPhone por el usuario (2026-10-15, sin fallos reportados). El workflow vuelve a pausa.
 - Ciclo 27 (captura rápida por voz desde el «+») — **cerrado** (merge 1f1e706, push a origin; análisis en `cycle-27/analysis.md`, en el historial de git). Probado en iPhone por el usuario (2026-10-15, sin fallos reportados). El workflow vuelve a pausa. Spec aprobada el 2026-10-13; §3-A: sin clave, un hábito nuevo nunca se crea solo (siempre tarjeta).
 - Ciclo 28 (menos llamadas a Haiku en la captura) — **cerrado** (merge ea67c15, push a origin; análisis en `cycle-28/analysis.md`, en el historial de git). El workflow vuelve a pausa. Arrancado el 2026-10-14 con la decisión M-B.
+
+## Ciclo 41 — Rutinas de Gym y «Escribir a mano» con Haiku
+
+Arrancado por el usuario el 2026-12-13 con P40.4 y P40.5 (aprobadas en el ciclo 40, D2). Pasos 1-3 omitidos. **Paso 4** (tech-lead) en curso, en la rama `cycle-41`.
 
 ## Ciclo 40 — Almacenamiento y voz sin clave
 
