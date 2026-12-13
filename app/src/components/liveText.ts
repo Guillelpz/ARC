@@ -1,4 +1,6 @@
 import { ChevronsDown, Ghost, Zap } from 'lucide-react'
+import { DIET_TRACKER } from '../core/food'
+import { GYM_TRACKER } from '../core/gym'
 import type { RankMetric } from '../core/types'
 import type { Overtake, Toast } from './LevelUpToast'
 
@@ -11,7 +13,11 @@ export const PASSED: Record<RankMetric, { card: string; badge: string; label: st
 export const RANK_NAME: Record<RankMetric, string> = { hero: 'HERO', villain: 'VILLAIN', depth: 'profundidad' }
 
 
-export const KEPT_TEXT = 'Hay series ese día: la sesión se mantiene.'
+const KEPT: Record<string, string> = {
+  [GYM_TRACKER]: 'Hay series ese día: la sesión se mantiene.',
+  [DIET_TRACKER]: 'Las kcal de ese día están en rango: Dieta se mantiene.',
+}
+export const keptText = (trackerId: string) => KEPT[trackerId] ?? ''
 
 export function liveText(toast: Toast | null, o: Overtake | null): string {
   if (toast) return toast.detail ? `${toast.title}. ${toast.detail}` : toast.title

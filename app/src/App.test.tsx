@@ -4,7 +4,7 @@ import { act, cleanup, configure, fireEvent, render, screen, within } from '@tes
 import App from './App'
 import { FoodMeals } from './components/FoodMeals'
 import { exportBackup, unlockStorage } from './core/storage'
-import { KEPT_TEXT } from './components/liveText'
+import { keptText } from './components/liveText'
 import { SAVE_FAIL_TEXT } from './components/SaveFailBanner'
 import { STALE_TAB_TEXT } from './components/UpdateBanner'
 import { downscale } from './image'
@@ -893,8 +893,8 @@ test('U42 «−» de la sesión de Gym con series ese día: avisa y la sesión s
   openGym(); logSet('100', '5')
   go('HERO')
   fireEvent.click(screen.getByRole('button', { name: /^Restar 1 .* a Gym$/ }))
-  expect(screen.getAllByText(KEPT_TEXT).length).toBe(2) // tarjeta + role=status
-  expect(statusText()).toContain(KEPT_TEXT)
+  expect(screen.getAllByText(keptText('gym')).length).toBe(2) // tarjeta + role=status
+  expect(statusText()).toContain(keptText('gym'))
   expect(gymEvents().reduce((n: number, e: { amount: number }) => n + e.amount, 0)).toBe(1)
 })
 
@@ -2359,4 +2359,13 @@ describe('persist', () => {
     render(<App />)
     expect(screen.getByText(/Safari puede borrar/)).toBeTruthy()
   })
+})
+
+test('U44 «−» de Dieta en rango: avisa y Dieta se mantiene', async () => {
+  render(<App />)
+  openFood(); setGoal(); quick('1900'); go('HERO')
+  fireEvent.click(screen.getByRole('button', { name: /^Restar 1 .* a Dieta$/ }))
+  expect(screen.getAllByText(keptText('dieta')).length).toBe(2) // tarjeta + role=status
+  expect(statusText()).toContain(keptText('dieta'))
+  await vi.waitFor(() => expect(stored().filter((e: { trackerId: string }) => e.trackerId === 'dieta').reduce((n: number, e: { amount: number }) => n + e.amount, 0)).toBe(1))
 })

@@ -36,7 +36,7 @@ import type { Gain } from './components/TrackerCard'
 import { SAVE_FAIL_TEXT } from './components/SaveFailBanner'
 import { STALE_TAB_TEXT, UpdateBanner } from './components/UpdateBanner'
 import { registerSW } from './pwa'
-import { KEPT_TEXT, liveText } from './components/liveText'
+import { keptText, liveText } from './components/liveText'
 import { LevelUpToast, OvertakeBanner, PassedBanner, RecordBanner, type Overtake, type RecordNotice, type Toast } from './components/LevelUpToast'
 
 const uuid = () => crypto.randomUUID()
@@ -258,7 +258,7 @@ export default function App() {
     // Regla: día con series vivas ⇒ al menos 1 sesión de Gym. Si el deshacer o el «−» la rompe, se repone en el mismo guardado (neto 0).
     const extra = t.id === GYM_TRACKER && amount < 0 ? ensureAuto([...events, ev], gym.log, [day])
       : t.id === DIET_TRACKER && amount < 0 ? dietSync([...events, ev], food, [day], today, uuid) : [] // Dieta: «−» manual de un día en rango → se repone la automática (neto 0)
-    if (t.id === GYM_TRACKER && amount < 0 && extra.length) setKept({ trackerId: t.id, key: ev.id })
+    if (amount < 0 && extra.some(e => e.amount > 0) && (t.id === GYM_TRACKER || t.id === DIET_TRACKER)) setKept({ trackerId: t.id, key: ev.id })
     push([ev, ...extra], t)
     return amount + extra.length
   }
@@ -521,7 +521,7 @@ export default function App() {
       {overtake && !toast && (overtake.lost ? <PassedBanner o={overtake} lost={overtake.lost} /> : <OvertakeBanner o={overtake} />)}
       {/* ponytail: dos avisos seguidos con el mismo texto pueden no repetirse en el lector; añadir la key como texto oculto si molesta. */}
       {record && !toast && !overtake && <RecordBanner r={record} />}
-      <p role="status" className="sr-only">{saveFailed ? SAVE_FAIL_TEXT : liveText(toast, overtake) || (kept ? KEPT_TEXT : '')}</p>
+      <p role="status" className="sr-only">{saveFailed ? SAVE_FAIL_TEXT : liveText(toast, overtake) || (kept ? keptText(kept.trackerId) : '')}</p>
       <BottomNav screen={screen} onChange={goTo} />
       {stale ? <UpdateBanner tone={screen === 'hero' || screen === 'gym' || screen === 'food' ? 'hero' : screen === 'villain' ? 'villain' : 'app'} text={STALE_TAB_TEXT} onReload={() => location.reload()} />
         : update && <UpdateBanner tone={screen === 'hero' || screen === 'gym' || screen === 'food' ? 'hero' : screen === 'villain' ? 'villain' : 'app'} onReload={() => location.reload()} onClose={() => setUpdate(false)} />}
