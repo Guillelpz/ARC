@@ -2315,3 +2315,48 @@ test('U-S3 importar vuelve a medir el espacio sin salir de Inicio', async () => 
   importFile(container, exportBackup(ev, { trackers: [], proposals: [] }, 'x'))
   expect(await screen.findByText(/está casi lleno/)).toBeTruthy()
 })
+
+// --- persist() (ciclo 42) ---
+describe('persist', () => {
+  const orig = Object.getOwnPropertyDescriptor(navigator, 'storage')
+  const mock = (value: unknown) => Object.defineProperty(navigator, 'storage', { value, configurable: true })
+  afterEach(() => { if (orig) Object.defineProperty(navigator, 'storage', orig); else Reflect.deleteProperty(navigator, 'storage'); Reflect.deleteProperty(navigator, 'standalone') })
+  const flush = () => act(async () => { await Promise.resolve() })
+
+  test('U-P1 persist solo tras el primer guardado, una vez', async () => {
+    const persist = vi.fn(async () => true); mock({ persisted: async () => false, persist })
+    render(<App />); await flush()
+    expect(screen.getByText(/puede borrarlos/)).toBeTruthy()
+    expect(persist).not.toHaveBeenCalled()
+    fireEvent.click(btn('Cargar ejemplo')); await flush()
+    expect(persist).toHaveBeenCalledTimes(1)
+    expect(screen.getByText(/ha aceptado protegerlos/)).toBeTruthy()
+    go('HERO'); fireEvent.click(screen.getAllByRole('button', { name: /^\+/ })[0]); go('Inicio'); await flush()
+    expect(persist).toHaveBeenCalledTimes(1)
+  })
+
+  test('U-P2 ya persistido: no se pide', async () => {
+    const persist = vi.fn(); mock({ persisted: async () => true, persist })
+    render(<App />); await flush()
+    expect(screen.getByText(/ha aceptado protegerlos/)).toBeTruthy()
+    fireEvent.click(btn('Cargar ejemplo')); await flush()
+    expect(persist).not.toHaveBeenCalled()
+  })
+
+  test('U-P3 sin API no hay líneas ni errores', async () => {
+    mock(undefined)
+    render(<App />); await flush()
+    fireEvent.click(btn('Cargar ejemplo')); await flush()
+    expect(screen.queryByText(/puede borrarlos|ha aceptado protegerlos/)).toBeNull()
+  })
+
+  test('U-P4 línea de Safari solo con standalone false', async () => {
+    mock(undefined)
+    const { unmount } = render(<App />)
+    expect(screen.queryByText(/Safari puede borrar/)).toBeNull()
+    unmount()
+    Object.defineProperty(navigator, 'standalone', { value: false, configurable: true })
+    render(<App />)
+    expect(screen.getByText(/Safari puede borrar/)).toBeTruthy()
+  })
+})

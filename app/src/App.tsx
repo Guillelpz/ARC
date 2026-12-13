@@ -6,7 +6,7 @@ import { mergeBackup } from './core/merge'
 import { branchWeekly, clampAmount, localDate, todaySummary, undoneIds } from './core/stats'
 import { EXERCISES, GYM_TRACKER, allExercises, autoSession, beaten, ensureAuto, exerciseName, recordText, retractAuto, liveSets, setDays, gymDay, undoMany } from './core/gym'
 import { DIET_TRACKER, dietActive, dietDays, dietSync, withDiet } from './core/food'
-import { EMPTY_CUSTOM, EMPTY_FOOD, EMPTY_GYM, backupCurrent, backupDue, exportBackup, hasLastBackup, isDataKey, loadAll, loadLastExport, loadVoicePrefs, saveVoicePrefs, loadFoodPrivacy, saveFoodPrivacy, loadAiKey, hasAiKeyEntry, saveAiKey, clearAiKey, readAiKey, loadMemo, saveMemo, clearMemo, META_KEY, parseBackup, readLast, requestPersist, lockStorage, restoreLast, saveCustom, saveEvents, saveGym, saveLastExport, storageUsage, unlockStorage, type LoadProblem } from './core/storage'
+import { EMPTY_CUSTOM, EMPTY_FOOD, EMPTY_GYM, backupCurrent, backupDue, exportBackup, hasLastBackup, isDataKey, loadAll, loadLastExport, loadVoicePrefs, saveVoicePrefs, loadFoodPrivacy, saveFoodPrivacy, loadAiKey, hasAiKeyEntry, saveAiKey, clearAiKey, readAiKey, loadMemo, saveMemo, clearMemo, META_KEY, parseBackup, readLast, requestPersist, persistState, lockStorage, restoreLast, saveCustom, saveEvents, saveGym, saveLastExport, storageUsage, unlockStorage, type LoadProblem } from './core/storage'
 import { useFood, foodCount } from './useFood'
 import { forget, learn } from './core/memory'
 import { fetchOff } from './core/off'
@@ -175,6 +175,17 @@ export default function App() {
     const id = setTimeout(() => setKept(null), 3200)
     return () => clearTimeout(id)
   }, [kept])
+
+  const [persisted, setPersisted] = useState<boolean | null>(null)
+  useEffect(() => { void persistState().then(setPersisted) }, [])
+  const persistAsked = useRef(false)
+  // D1: persist() en el primer guardado de la sesión hecho por el usuario; nunca al arrancar (Firefox muestra un diálogo)
+  useEffect(() => {
+    if (persistAsked.current) return
+    if (events === loaded.events && custom === loaded.custom && gym === loaded.gym && food === loaded.food) return // arranque, también en el doble montaje de StrictMode
+    persistAsked.current = true
+    void requestPersist().then(setPersisted)
+  }, [events, custom, gym, food, loaded])
 
   const dietTracker = () => trackers.find(t => t.id === DIET_TRACKER)!
   function pushDiet(evs: ActivityEvent[]) { push(evs, dietTracker()) }
@@ -398,7 +409,7 @@ export default function App() {
   async function exportData(): Promise<boolean> {
     const stamp = new Date().toISOString(), name = `rpg-life-tracker-${stamp.slice(0, 10)}.json`
     const text = exportBackup(events, custom, stamp, gym, food)
-    const done = () => { saveLastExport(stamp); setLastExport(stamp); requestPersist(); return true } // requestPersist en el primer gesto (no al arrancar: Firefox muestra un diálogo)
+    const done = () => { saveLastExport(stamp); setLastExport(stamp); void requestPersist().then(setPersisted); return true } // también al exportar (primer guardado de la sesión: ver efecto de persist; nunca al arrancar: Firefox muestra un diálogo)
     const file = new File([text], name, { type: 'application/json' })
     // ponytail: Chrome Android no comparte application/json (canShare = false) → descarga. Solo en la app instalada en táctil:
     // en escritorio (incluida la PWA instalada) la hoja de compartir no tiene «Guardar archivo».
@@ -482,7 +493,7 @@ export default function App() {
   return (
     <>
       {screen === 'home' && (
-        <HomeView usage={usage} game={game} summary={summary} gymToday={gymToday} onOpenGym={() => openGym('home')} foodToday={foodToday} onOpenFood={() => openFood('home')} focusHoy={focusHoy} onCapture={openCapture} onWriteNew={() => openManual()} weeks={weeks} partyStates={partyStates} archived={archived} onUnarchive={unarchive} onNavigate={goTo} onAdd={t => add(t, t.increment)} onUndo={undo}
+        <HomeView usage={usage} persisted={persisted} game={game} summary={summary} gymToday={gymToday} onOpenGym={() => openGym('home')} foodToday={foodToday} onOpenFood={() => openFood('home')} focusHoy={focusHoy} onCapture={openCapture} onWriteNew={() => openManual()} weeks={weeks} partyStates={partyStates} archived={archived} onUnarchive={unarchive} onNavigate={goTo} onAdd={t => add(t, t.increment)} onUndo={undo}
           onOpenParty={id => { setPartyId(id); go('party') }} onReset={reset} onLoadExample={events.length === 0 ? loadExample : undefined} onRestore={canRestore ? restore : undefined}
           onExport={exportData} onImport={importData} onMerge={mergeData} onImportError={() => setNotice('No se pudo leer el archivo.')} copy={copy}
           notice={notice} saveFailed={saveFailed} onDismissNotice={() => setNotice(null)} />

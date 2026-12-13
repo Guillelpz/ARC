@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, test } from 'vitest'
-import { storageUsage, usageWarn, FOOD_PRIVACY_KEY, loadFoodPrivacy, saveFoodPrivacy, MEMO_KEY, loadMemo, saveMemo, clearMemo, AI_KEY, VOICE_KEY, loadAiKey, loadVoicePrefs, readAiKey, saveAiKey, clearAiKey, saveVoicePrefs, EMPTY_CUSTOM, EMPTY_GYM, EMPTY_FOOD, FOOD_KEY, GYM_KEY, readFood, saveFood, isDataKey, readGym, saveGym, backupCurrent, backupDue, exportAge, exportBackup, hasLastBackup, loadAll, loadLastExport, parseBackup, parseCustom, readCustom, readEvents, readLast, restoreLast, saveCustom, saveEvents, saveLastExport, unlockStorage } from './storage'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { storageUsage, usageWarn, FOOD_PRIVACY_KEY, loadFoodPrivacy, saveFoodPrivacy, MEMO_KEY, loadMemo, saveMemo, clearMemo, AI_KEY, VOICE_KEY, loadAiKey, loadVoicePrefs, readAiKey, saveAiKey, clearAiKey, saveVoicePrefs, EMPTY_CUSTOM, EMPTY_GYM, EMPTY_FOOD, FOOD_KEY, GYM_KEY, readFood, saveFood, isDataKey, readGym, saveGym, backupCurrent, backupDue, exportAge, exportBackup, hasLastBackup, loadAll, loadLastExport, parseBackup, parseCustom, readCustom, readEvents, readLast, restoreLast, saveCustom, saveEvents, saveLastExport, unlockStorage, persistState, requestPersist } from './storage'
 import { SEED_EVENTS } from './seed'
 
 describe('readEvents', () => {
@@ -606,5 +606,29 @@ describe('storageUsage (ciclo 40)', () => {
   })
   test('ST-U4: getItem que lanza → null', () => {
     expect(storageUsage(store(init, () => { throw new Error('x') }))).toBeNull()
+  })
+})
+
+describe('ST-P1 persist', () => {
+  const orig = Object.getOwnPropertyDescriptor(navigator, 'storage')
+  const mock = (value: unknown) => Object.defineProperty(navigator, 'storage', { value, configurable: true })
+  afterEach(() => { if (orig) Object.defineProperty(navigator, 'storage', orig); else Reflect.deleteProperty(navigator, 'storage') })
+  test('persisted true: no llama a persist', async () => {
+    const persist = vi.fn(); mock({ persisted: async () => true, persist })
+    expect(await requestPersist()).toBe(true); expect(persist).not.toHaveBeenCalled()
+  })
+  test('persisted false: llama a persist y devuelve su valor', async () => {
+    const persist = vi.fn(async () => true); mock({ persisted: async () => false, persist })
+    expect(await requestPersist()).toBe(true); expect(persist).toHaveBeenCalledTimes(1)
+  })
+  test('sin API o con rechazo: null', async () => {
+    mock(undefined)
+    expect(await requestPersist()).toBeNull(); expect(await persistState()).toBeNull()
+    mock({ persisted: () => Promise.reject(new Error('x')), persist: vi.fn() })
+    expect(await requestPersist()).toBeNull(); expect(await persistState()).toBeNull()
+  })
+  test('persistState devuelve true o false', async () => {
+    mock({ persisted: async () => true }); expect(await persistState()).toBe(true)
+    mock({ persisted: async () => false }); expect(await persistState()).toBe(false)
   })
 })

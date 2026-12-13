@@ -7,6 +7,7 @@ import { weeklyXp } from '../core/rpg'
 import { unitFor } from '../core/trackers'
 import { shortDate } from '../core/stats'
 import { fmtKcal } from '../core/food'
+import { isIosBrowser } from '../speech'
 import { PlayerHeader } from './PlayerHeader'
 import { VT } from './voiceTone'
 import { SaveFailBanner } from './SaveFailBanner'
@@ -39,6 +40,7 @@ type Props = {
   onImportError: () => void
   copy: CopyStatus
   usage: Usage | null
+  persisted: boolean | null
   notice: string | null
   saveFailed: boolean
   onDismissNotice: () => void
@@ -80,7 +82,7 @@ const BAR_CUR = { hero: 'min-h-1 border-2 border-dashed border-hero', villain: '
 const mb = (n: number) => n < 100_000 ? '< 0,1 MB' : (n / 1e6).toFixed(1).replace('.', ',') + ' MB'
 const usagePct = (u: Usage) => { const p = Math.round(u.total / STORAGE_QUOTA * 100); return u.total > 0 && p === 0 ? '< 1' : String(p) }
 
-export function HomeView({ game, summary, gymToday, onOpenGym, foodToday, onOpenFood, focusHoy, onCapture, onWriteNew, weeks, partyStates, archived, onUnarchive, onNavigate, onAdd, onUndo, onOpenParty, onReset, onLoadExample, onRestore, onExport, onImport, onMerge, onImportError, copy, usage, notice, saveFailed, onDismissNotice }: Props) {
+export function HomeView({ game, summary, gymToday, onOpenGym, foodToday, onOpenFood, focusHoy, onCapture, onWriteNew, weeks, partyStates, archived, onUnarchive, onNavigate, onAdd, onUndo, onOpenParty, onReset, onLoadExample, onRestore, onExport, onImport, onMerge, onImportError, copy, usage, persisted, notice, saveFailed, onDismissNotice }: Props) {
   const fileRef = useRef<HTMLInputElement>(null)
   const mode = useRef<'replace' | 'merge'>('replace')
   const hoyRef = useRef<HTMLHeadingElement>(null)
@@ -305,6 +307,9 @@ export function HomeView({ game, summary, gymToday, onOpenGym, foodToday, onOpen
                 </span>
               </p>
             )}
+            {persisted === true && <p className="text-xs leading-5 text-app-muted">El navegador ha aceptado protegerlos de su limpieza automática; la copia exportada sigue siendo la garantía.</p>}
+            {persisted === false && <p className="text-xs leading-5 text-app-muted">El navegador puede borrarlos si necesita espacio: exporta una copia.</p>}
+            {isIosBrowser() && <p className="text-xs leading-5 text-app-muted">Safari puede borrar los datos de esta web si no la abres en 7 días. Instálala en la pantalla de inicio para evitarlo.</p>}
             <p className="text-xs leading-5 text-app-muted">En iPhone y iPad, la app añadida a la pantalla de inicio guarda sus datos aparte de Safari: exporta una copia aquí e impórtala en la app.</p>
             <div className="flex flex-wrap gap-3">
               <button type="button" onClick={onExport}
