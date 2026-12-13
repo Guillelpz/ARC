@@ -1,6 +1,6 @@
 # Estado del workflow
 
-Ver `docs/WORKFLOW.md`. Ciclos 1–39 cerrados e implementados; ciclo 40 cerrado; ciclo 41 aprobado (P40.4 + P40.5), sin arrancar (prueba en iPhone hecha el 2026-10-15, sin fallos reportados). Las specs y documentos de los ciclos 1–22 se eliminaron el 2026-10-12, y los de los ciclos 23–28 la spec de Comida y los ciclos 29–31, la spec de integraciones y el ciclo 34 el 2026-10-15, y los del ciclo 39 (proposals, evaluation, review y analysis) el 2026-10-18; todos están en el historial de git.
+Ver `docs/WORKFLOW.md`. Ciclos 1–39 cerrados e implementados; ciclo 40 cerrado (docs eliminados el 2026-12-13, en el historial de git); ciclo 41 aprobado (P40.4 + P40.5), sin arrancar (prueba en iPhone hecha el 2026-10-15, sin fallos reportados). Las specs y documentos de los ciclos 1–22 se eliminaron el 2026-10-12, y los de los ciclos 23–28 la spec de Comida y los ciclos 29–31, la spec de integraciones y el ciclo 34 el 2026-10-15, y los del ciclo 39 (proposals, evaluation, review y analysis) el 2026-10-18; todos están en el historial de git.
 
 ## En curso
 
@@ -11,7 +11,7 @@ Ver `docs/WORKFLOW.md`. Ciclos 1–39 cerrados e implementados; ciclo 40 cerrado
 
 ## Ciclo 40 — Almacenamiento y voz sin clave
 
-Aprobado por el usuario el 2026-10-18 (paso 3) a partir de `cycle-40/evaluation.md`: **P40.1** (medir almacenamiento y avisar) y **P40.2** (voz: no guardar hábitos por palabras sueltas, y menores de la captura), en ese orden, con los cambios del evaluador. Decisiones:
+Aprobado por el usuario el 2026-10-18 (paso 3) a partir de `cycle-40/evaluation.md` (en el historial de git): **P40.1** (medir almacenamiento y avisar) y **P40.2** (voz: no guardar hábitos por palabras sueltas, y menores de la captura), en ese orden, con los cambios del evaluador. Decisiones:
 
 - **D1 (P40.2):** cuando el parser resuelve la frase, un hábito sin coincidencia exacta y limpia (`deviceSure`) y sin cantidad dicha **pide confirmación** con la tarjeta «¿Apuntar en X?» (también con clave si Haiku falla). Acepta que «ate a burguer» sin clave pida confirmación (cambia el ejemplo del ciclo 27).
 - **D2 (P40.5):** **sí**, «Escribir a mano» usará Haiku con la clave del dispositivo y se quitará el proxy de dev (`claude-haiku-5-5`, aviso de privacidad propio). Va al **ciclo 41**, no al 40.
@@ -19,7 +19,9 @@ Aprobado por el usuario el 2026-10-18 (paso 3) a partir de `cycle-40/evaluation.
 
 Fuera del ciclo 40: P40.4 (Gym: editar rutinas, partir `GymView`, aviso al reponer) → ciclo 41; P40.3 pospuesta.
 
-**Estado:** **cerrado** (merge 8f65200, push a origin; review APROBADO, 2 menores; análisis en `cycle-40/analysis.md`). Siguiente: ciclo 41 con P40.4 y P40.5 (ya aprobadas), pendiente de que el usuario lo arranque.
+**Estado:** **cerrado** (merge 8f65200, push a origin; review APROBADO, 2 menores; análisis en `cycle-40/analysis.md`, en el historial de git; spec y `cycle-40/` eliminados el 2026-12-13). Siguiente: ciclo 41 con P40.4 y P40.5 (ya aprobadas), pendiente de que el usuario lo arranque; empieza en el paso 4 (tech-lead).
+
+**Notas del análisis para el ciclo 41:** P40.5 (D2) obliga a reescribir en `CLAUDE.md`/`AGENTS.md` las frases sobre `classifyAI` y `__AI_PROXY__` y a añadir aviso de privacidad propio. P40.4: `GymView` tiene ~380 líneas. Vigilar que un «Apuntar» no aprenda en la memoria (hoy correcto). Deuda menor: `App.tsx:129` mide el espacio con cada cambio de `events`/`food` en Inicio. Proceso: el evaluator debe comprobar en código los ejemplos que cambia.
 
 ## Ciclo 39 — Preparar iPhone, copiar día y saneamiento
 
