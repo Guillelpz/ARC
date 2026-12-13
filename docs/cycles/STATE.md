@@ -15,7 +15,7 @@ Arrancado por el usuario el 2026-12-13 con P40.4 y P40.5 (aprobadas en el ciclo 
 
 ## Ciclo 43 — Fechas por voz y olvidar la frase al deshacer
 
-Arrancado por el usuario el 2026-12-13 con P42.2 (aprobada en el ciclo 42; con los cambios de `cycle-42/evaluation.md`: solo fechas con número y mes juntos, sin «N/M» ni meses sueltos, sin tocar `OTHER_DAY_WORDS`; mapa id → frase en un `useRef` de App, solo hábitos). **Paso 4** (tech-lead) en curso, en la rama `cycle-43`.
+Arrancado por el usuario el 2026-12-13 con P42.2 (aprobada en el ciclo 42; con los cambios de `cycle-42/evaluation.md`: solo fechas con número y mes juntos, sin «N/M» ni meses sueltos, sin tocar `OTHER_DAY_WORDS`; mapa id → frase en un `useRef` de App, solo hábitos). Spec `docs/TECH_SPEC-ciclo43.md` (T1-T3), sin decisiones nuevas. **Paso 5** (implementer) en curso, en la rama `cycle-43`.
 
 ## Ciclo 42 — Proteger el almacenamiento y aviso de Dieta
 
