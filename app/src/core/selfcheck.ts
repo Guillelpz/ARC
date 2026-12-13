@@ -18,7 +18,7 @@ import { labelContent, labelFromAI, labelSchema } from './label'
 import { VOICE_ALIASES, SERVING_WORDS, GENERIC_SERVING } from './foodAliases'
 import { MAX_FOOD_ITEMS, estimateEntry, foodItemsFromAI, foodNorm, itemReady, itemText, parseFoodVoice, pluralEq, voiceAdds } from './foodVoice'
 import type { Food, FoodData, FoodEntry, FoodGoal, FoodLogEntry } from './types'
-import { EXERCISES, GROUPS, LB_KG, autoSession, beaten, convert, e1rm, ensureAuto, fmtWeight, fromKg, liveSets, parseWeight, retractAuto, recordText, records, groupVolume, undoMany, gymDay, routineFromDay, routineProgress, setDays, stepWeight, toKg, weeklyBest1rm } from './gym'
+import { EXERCISES, GROUPS, checkRoutine, LB_KG, autoSession, beaten, convert, e1rm, ensureAuto, fmtWeight, fromKg, liveSets, parseWeight, retractAuto, recordText, records, groupVolume, undoMany, gymDay, routineFromDay, routineProgress, setDays, stepWeight, toKg, weeklyBest1rm } from './gym'
 
 // Oráculo de dominio. Si falla, se arregla el motor, nunca los asserts.
 export function runSelfCheck() {
@@ -567,6 +567,19 @@ export function runSelfCheck() {
       const dup = readGym({ log: [], exercises: [], routines: [rA, { ...rA, name: 'Otra' }, rB] })!
       const clean = readGym({ log: [], exercises: [], routines: [rA, rB] })!
       ok(JSON.stringify(dup.data.routines) === JSON.stringify([rA, rB]) && dup.dropped === 1 && clean.dropped === 0, 'GY23 readGym: rutinas repetidas, gana la primera')
+    }
+    // GY24 (ciclo 41) — checkRoutine
+    {
+      const a = { id: 'routine-a', name: 'Push', items: [{ exerciseId: 'bench-press', sets: 3 }, { exerciseId: 'squat', sets: 2 }] }
+      const b = { id: 'routine-b', name: 'Pierna', items: [{ exerciseId: 'squat', sets: 4 }] }
+      const snap = JSON.stringify(a)
+      const it = (sets: number) => [{ exerciseId: 'bench-press', sets }]
+      const many = Array.from({ length: 21 }, (_, i) => ({ exerciseId: `e${i}`, sets: 1 }))
+      ok(checkRoutine(a, [a, b]) === null && checkRoutine({ ...a, name: 'piérna' }, [a, b]) === 'dup' && checkRoutine({ ...a, name: 'P' }, [a, b]) === 'name' &&
+        checkRoutine({ ...a, items: [] }, [a, b]) === 'empty' &&
+        checkRoutine({ ...a, items: [a.items[0], a.items[0]] }, [a, b]) === 'items' &&
+        [0, 11, 2.5].every(n => checkRoutine({ ...a, items: it(n) }, [a, b]) === 'items') &&
+        checkRoutine({ ...a, items: many }, [a, b]) === 'items' && checkRoutine(a, []) === null && JSON.stringify(a) === snap, 'GY24 checkRoutine')
     }
     // GY22 — undoMany (deshacer un comando de voz de varias series)
     {

@@ -1,4 +1,5 @@
 import type { ActivityEvent, Exercise, GymData, GymDay, GymEntry, GymRecords, GymSet, GymUndo, GroupVolume, MuscleGroup, RecordKind, Routine, WeekBest, WeightUnit } from './types'
+import { isValidName, normalizeText } from './classify'
 import { addDays, clampAmount, dayTotal, mondayOf, undoneIds } from './stats'
 
 export const EMPTY_GYM: GymData = { log: [], exercises: [] }
@@ -203,6 +204,19 @@ export function gymDay(log: GymEntry[], day: string): GymDay {
 export const MAX_ROUTINES = 20
 export const MAX_ROUTINE_ITEMS = 20
 export const MAX_ROUTINE_SETS = 10
+
+export type RoutineProblem = 'name' | 'dup' | 'empty' | 'items'
+
+// Primer problema de una rutina editada; null si es válida. `routines` puede incluirla (se ignora la de su mismo id).
+export function checkRoutine(r: Routine, routines: Routine[]): RoutineProblem | null {
+  if (!isValidName(r.name)) return 'name'
+  const n = normalizeText(r.name)
+  if (routines.some(x => x.id !== r.id && normalizeText(x.name) === n)) return 'dup'
+  if (r.items.length === 0) return 'empty'
+  if (r.items.length > MAX_ROUTINE_ITEMS || new Set(r.items.map(i => i.exerciseId)).size !== r.items.length ||
+    r.items.some(i => !Number.isInteger(i.sets) || i.sets < 1 || i.sets > MAX_ROUTINE_SETS)) return 'items'
+  return null
+}
 
 // Ítems en orden de primera serie viva del día; sets = min(10, nº de series). null si el día no tiene series.
 export function routineFromDay(log: GymEntry[], day: string, name: string, id: string): Routine | null {
