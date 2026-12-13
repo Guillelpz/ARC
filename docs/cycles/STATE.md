@@ -1,6 +1,6 @@
 # Estado del workflow
 
-Ver `docs/WORKFLOW.md`. Ciclos 1–39 cerrados e implementados; ciclo 40 cerrado (docs eliminados el 2026-12-13, en el historial de git); ciclo 41 (P40.4 + P40.5) arrancado el 2026-12-13, en el paso 4 (prueba en iPhone hecha el 2026-10-15, sin fallos reportados). Las specs y documentos de los ciclos 1–22 se eliminaron el 2026-10-12, y los de los ciclos 23–28 la spec de Comida y los ciclos 29–31, la spec de integraciones y el ciclo 34 el 2026-10-15, y los del ciclo 39 (proposals, evaluation, review y analysis) el 2026-10-18; todos están en el historial de git.
+Ver `docs/WORKFLOW.md`. Ciclos 1–39 cerrados e implementados; ciclo 40 cerrado (docs eliminados el 2026-12-13, en el historial de git); ciclo 41 (P40.4 + P40.5) cerrado el 2026-12-13; ciclo 42 aprobado (P42.1 + P42.3), sin arrancar (prueba en iPhone hecha el 2026-10-15, sin fallos reportados). Las specs y documentos de los ciclos 1–22 se eliminaron el 2026-10-12, y los de los ciclos 23–28 la spec de Comida y los ciclos 29–31, la spec de integraciones y el ciclo 34 el 2026-10-15, y los del ciclo 39 (proposals, evaluation, review y analysis) el 2026-10-18; todos están en el historial de git.
 
 ## En curso
 
@@ -11,7 +11,7 @@ Ver `docs/WORKFLOW.md`. Ciclos 1–39 cerrados e implementados; ciclo 40 cerrado
 
 ## Ciclo 41 — Rutinas de Gym y «Escribir a mano» con Haiku
 
-Arrancado por el usuario el 2026-12-13 con P40.4 y P40.5 (aprobadas en el ciclo 40, D2). Pasos 1-3 omitidos. Spec `docs/TECH_SPEC-ciclo41.md` (T1-T7). **A1** aprobada por el usuario el 2026-12-13: el aviso de T4 sale también como línea visible en la tarjeta Gym (3,2 s). La decisión «IA solo heurística en producción» deja de valer con T5-T6 (Haiku con la clave del dispositivo, tras su aviso). Paso 5 hecho (T1-T7, build/lint/test verdes, e2e 23/23). **Paso 6** (reviewer) en curso.
+Arrancado por el usuario el 2026-12-13 con P40.4 y P40.5 (aprobadas en el ciclo 40, D2). Pasos 1-3 omitidos. Spec `docs/TECH_SPEC-ciclo41.md` (T1-T7). **A1** aprobada por el usuario el 2026-12-13: el aviso de T4 sale también como línea visible en la tarjeta Gym (3,2 s). La decisión «IA solo heurística en producción» deja de valer con T5-T6 (Haiku con la clave del dispositivo, tras su aviso). **Estado:** **cerrado** (merge 6c1c70b; review APROBADO tras una vuelta, 3 menores; análisis en `cycle-41/analysis.md`). Push a origin pendiente del okay del usuario.
 
 ## Ciclo 42 — aprobado, sin arrancar
 
