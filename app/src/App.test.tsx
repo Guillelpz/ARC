@@ -934,6 +934,16 @@ describe('U43 «Escribir a mano» con Haiku y aviso de privacidad', () => {
     expect(await screen.findByText('La IA propone: HERO')).toBeTruthy()
     expect(f).not.toHaveBeenCalled(); expect(localStorage.getItem(PV)).toBeNull()
   })
+  test('Sin IA, Volver y analizar de nuevo: sigue sin fetch', async () => {
+    localStorage.setItem(AIK, KEY); const f = haikuOk(); vi.stubGlobal('fetch', f)
+    await analyze()
+    fireEvent.click(btn('Sin IA'))
+    expect(await screen.findByText('La IA propone: HERO')).toBeTruthy()
+    fireEvent.click(btn('Volver'))
+    fireEvent.click(btn(/Analizar con IA/))
+    expect(await screen.findByText('La IA propone: HERO')).toBeTruthy()
+    expect(f).not.toHaveBeenCalled(); expect(localStorage.getItem(PV)).toBeNull()
+  })
   test('sin clave: sin panel y sin fetch', async () => {
     const f = haikuOk(); vi.stubGlobal('fetch', f)
     await analyze()

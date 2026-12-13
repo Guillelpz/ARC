@@ -41,7 +41,7 @@ export function UnknownView({ trackers, parties, onCreate, onAdd, onPropose, onG
   const [skipped, setSkipped] = useState(false)
   const [loading, setLoading] = useState(false)
   const [ask, setAsk] = useState(false)
-  const [decided, setDecided] = useState(false) // «Sin IA» no guarda nada: no se vuelve a preguntar en esta visita
+  const [choice, setChoice] = useState<'ai' | 'local' | null>(null) // «Sin IA» no guarda nada: no se vuelve a preguntar en esta visita
   const askRef = useRef<HTMLHeadingElement>(null)
   useEffect(() => { if (ask) askRef.current?.focus() }, [ask])
 
@@ -53,12 +53,13 @@ export function UnknownView({ trackers, parties, onCreate, onAdd, onPropose, onG
 
   function analyze() {
     if (!canAnalyze || loading) return
-    if (aiCfg.notice && !decided) return setAsk(true)
+    if (choice === 'local') return run(false) // «Sin IA» vale para toda la visita; el reinicio no lo borra
+    if (aiCfg.notice && !choice) return setAsk(true)
     run(true)
   }
 
   async function run(useAi: boolean) {
-    setAsk(false); setDecided(true); setLoading(true)
+    setAsk(false); setChoice(useAi ? 'ai' : 'local'); setLoading(true)
     const c = await onClassify(text, active, useAi)
     setLoading(false)
     setAi(c)
