@@ -268,7 +268,7 @@ export function GymView({ gym, today, onAddSet, onUndoSet, onSetUnit, onCreateEx
 
         <GymVolume log={gym.log} exercises={gym.exercises} unit={unit} today={today} />
 
-        <GymRoutines routines={routines} log={gym.log} day={day} routineDay={routineDay} onSaveRoutine={onSaveRoutine} onDeleteRoutine={onDeleteRoutine} onLoad={loadRoutine} onStatus={setStatus} />
+        <GymRoutines routines={routines} log={gym.log} day={day} routineDay={routineDay} exercises={gym.exercises} active={active} onSaveRoutine={onSaveRoutine} onDeleteRoutine={onDeleteRoutine} onLoad={loadRoutine} onStatus={setStatus} />
 
         <section aria-labelledby="gym-custom" className={card}>
           <h2 id="gym-custom" className="text-base font-semibold">Ejercicios propios</h2>

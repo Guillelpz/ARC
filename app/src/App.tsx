@@ -283,7 +283,10 @@ export default function App() {
   }
   const setUnit = (u: WeightUnit) => setGym(g => { const { unit: _, ...rest } = g; return u === 'lbs' ? { ...rest, unit: u } : rest })
 
-  const saveRoutine = (r: Routine) => setGym(g => ({ ...g, routines: [...(g.routines ?? []), r] }))
+  const saveRoutine = (r: Routine) => setGym(g => {
+    const rs = g.routines ?? []
+    return { ...g, routines: rs.some(x => x.id === r.id) ? rs.map(x => (x.id === r.id ? r : x)) : [...rs, r] }
+  })
   const deleteRoutine = (id: string) => setGym(g => {
     const { routines: _, ...rest } = g
     const left = (g.routines ?? []).filter(r => r.id !== id)

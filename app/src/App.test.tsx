@@ -855,6 +855,36 @@ test('U38 rutinas: guardar, errores, cargar con contadores por día, seleccionar
   expect(gymStored().log).toHaveLength(3)
 })
 
+test('U41 editar rutina: renombrar, subir, +1 serie, duplicado, quitar y cancelar', async () => {
+  render(<App />); openGym()
+  logSet('100', '5'); logSet('100', '5')
+  fireEvent.change(screen.getByLabelText('Ejercicio'), { target: { value: 'squat' } })
+  logSet('120', '5')
+  const save = (n: string) => { fireEvent.change(screen.getByLabelText('Nombre de la rutina'), { target: { value: n } }); fireEvent.click(screen.getByRole('button', { name: 'Guardar rutina' })) }
+  save('Push day'); save('Pierna')
+  await vi.waitFor(() => expect(gymStored().routines).toHaveLength(2))
+  const id = gymStored().routines[0].id
+  fireEvent.click(screen.getByRole('button', { name: 'Editar rutina Push day' }))
+  await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 3, name: 'Editar rutina' })))
+  fireEvent.change(screen.getByLabelText('Renombrar rutina'), { target: { value: 'PIERNA' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+  expect(screen.getByText('Ya tienes una rutina con ese nombre.')).toBeTruthy()
+  expect(gymStored().routines[0].name).toBe('Push day')
+  expect((screen.getByRole('button', { name: 'Subir Press banca' }) as HTMLButtonElement).disabled).toBe(true)
+  fireEvent.change(screen.getByLabelText('Renombrar rutina'), { target: { value: 'Torso' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Subir Sentadilla' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Más series de Sentadilla' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+  await vi.waitFor(() => expect(gymStored().routines[0]).toEqual({ id, name: 'Torso', items: [{ exerciseId: 'squat', sets: 2 }, { exerciseId: 'bench-press', sets: 2 }] }))
+  expect(statusText()).toContain('Rutina Torso actualizada.')
+  expect(screen.queryByRole('heading', { name: 'Editar rutina' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Editar rutina Torso' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Quitar Sentadilla' }))
+  expect((screen.getByRole('button', { name: 'Quitar Press banca' }) as HTMLButtonElement).disabled).toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+  expect(gymStored().routines[0].items).toHaveLength(2)
+})
+
 // Reconocimiento de voz simulado: dice `window.__voz` al empezar
 class FakeSpeech {
   lang = ''; continuous = false; interimResults = false; maxAlternatives = 1

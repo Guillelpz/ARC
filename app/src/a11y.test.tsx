@@ -76,6 +76,18 @@ test('A10 Gym con rutina cargada, progreso y volumen; Inicio con la fila Gym', a
   expect(await serious()).toEqual([])
 })
 
+test('A-R1 Gym con el editor de rutinas abierto', async () => {
+  render(<App />); go('Yo'); fireEvent.click(screen.getByRole('button', { name: /^Gym/ }))
+  fireEvent.change(screen.getByLabelText(/^Peso \(/), { target: { value: '100' } })
+  fireEvent.change(screen.getByLabelText('Repeticiones'), { target: { value: '5' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Registrar serie' }))
+  fireEvent.change(screen.getByLabelText('Nombre de la rutina'), { target: { value: 'Push day' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar rutina' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Editar rutina Push day' }))
+  expect(screen.getByRole('heading', { name: 'Editar rutina' })).toBeTruthy()
+  expect(await serious()).toEqual([])
+})
+
 test('A12 Yo con Ajustes y el diagnóstico de voz', async () => {
   render(<App />); go('Yo')
   expect(screen.getByRole('heading', { name: 'Ajustes' })).toBeTruthy()
