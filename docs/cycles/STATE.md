@@ -1,6 +1,6 @@
 # Estado del workflow
 
-Ver `docs/WORKFLOW.md`. Ciclos 1–39 cerrados e implementados; ciclo 40 cerrado (docs eliminados el 2026-12-13, en el historial de git); ciclo 41 (P40.4 + P40.5) cerrado el 2026-12-13; ciclo 42 (P42.1 + P42.3) arrancado el 2026-12-13, en el paso 4 (prueba en iPhone hecha el 2026-10-15, sin fallos reportados). Las specs y documentos de los ciclos 1–22 se eliminaron el 2026-10-12, y los de los ciclos 23–28 la spec de Comida y los ciclos 29–31, la spec de integraciones y el ciclo 34 el 2026-10-15, y los del ciclo 39 (proposals, evaluation, review y analysis) el 2026-10-18; todos están en el historial de git.
+Ver `docs/WORKFLOW.md`. Ciclos 1–39 cerrados e implementados; ciclo 40 cerrado (docs eliminados el 2026-12-13, en el historial de git); ciclo 41 (P40.4 + P40.5) cerrado el 2026-12-13; ciclo 42 (P42.1 + P42.3) cerrado el 2026-12-13; ciclo 43 con P42.2 (aprobada), sin arrancar (prueba en iPhone hecha el 2026-10-15, sin fallos reportados). Las specs y documentos de los ciclos 1–22 se eliminaron el 2026-10-12, y los de los ciclos 23–28 la spec de Comida y los ciclos 29–31, la spec de integraciones y el ciclo 34 el 2026-10-15, y los del ciclo 39 (proposals, evaluation, review y analysis) el 2026-10-18; todos están en el historial de git.
 
 ## En curso
 
@@ -15,7 +15,7 @@ Arrancado por el usuario el 2026-12-13 con P40.4 y P40.5 (aprobadas en el ciclo 
 
 ## Ciclo 42 — Proteger el almacenamiento y aviso de Dieta
 
-Arrancado el 2026-12-13. Spec `docs/TECH_SPEC-ciclo42.md` (T1-T4), sin decisiones nuevas. **Paso 5** (implementer) en curso, en la rama `cycle-42`.
+Arrancado el 2026-12-13. Spec `docs/TECH_SPEC-ciclo42.md` (T1-T4), sin decisiones nuevas. **Estado:** **cerrado** (merge 71f75bd; review APROBADO a la primera, 3 menores; análisis en `cycle-42/analysis.md`). Push a origin pendiente del okay del usuario. Siguiente: ciclo 43 con P42.2 (con los cambios de `cycle-42/evaluation.md`), empieza en el paso 4.
 
 Aprobado por el usuario el 2026-12-13 a partir de `cycle-42/evaluation.md`: **P42.1** (proteger el almacenamiento, con los cambios del evaluador) y después **P42.3** (aviso cuando el «−» repone la Dieta; requiere el ciclo 41 integrado). Decisiones: **D1:** `persist()` se pide en el primer guardado (se acepta el diálogo de Firefox). P42.2 → ciclo 43. P42.4 pospuesta otra vez.
 

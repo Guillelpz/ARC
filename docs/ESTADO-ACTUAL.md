@@ -1,6 +1,6 @@
 # Estado actual — RPG Life Tracker
 
-> Fecha de corte: 2026-12-13 (ciclo 41: editor de rutinas de Gym, aviso al reponer la sesión de Gym y «Escribir a mano» con la clave del usuario en vez del proxy de dev; ciclo 40: espacio de almacenamiento medido y avisado, y confirmación «¿Apuntar en X?» en la captura sin clave; módulo Comida completo, fases 1-3). Describe lo que hay en el código que no está ya en `CLAUDE.md` (comandos, arquitectura de `core/`, restricciones) y lo que lo separa de un producto en producción.
+> Fecha de corte: 2026-12-13 (ciclo 42: persist() en el primer guardado, estado en «Tus datos» y aviso al reponer Dieta con el «−»; ciclo 41: editor de rutinas de Gym, aviso al reponer la sesión de Gym y «Escribir a mano» con la clave del usuario en vez del proxy de dev; ciclo 40: espacio de almacenamiento medido y avisado, y confirmación «¿Apuntar en X?» en la captura sin clave; módulo Comida completo, fases 1-3). Describe lo que hay en el código que no está ya en `CLAUDE.md` (comandos, arquitectura de `core/`, restricciones) y lo que lo separa de un producto en producción.
 
 ## 1. Qué es
 
