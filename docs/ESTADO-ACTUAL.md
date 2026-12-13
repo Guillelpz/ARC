@@ -1,6 +1,6 @@
 # Estado actual — RPG Life Tracker
 
-> Fecha de corte: 2026-12-13 (ciclo 42: persist() en el primer guardado, estado en «Tus datos» y aviso al reponer Dieta con el «−»; ciclo 41: editor de rutinas de Gym, aviso al reponer la sesión de Gym y «Escribir a mano» con la clave del usuario en vez del proxy de dev; ciclo 40: espacio de almacenamiento medido y avisado, y confirmación «¿Apuntar en X?» en la captura sin clave; módulo Comida completo, fases 1-3). Describe lo que hay en el código que no está ya en `CLAUDE.md` (comandos, arquitectura de `core/`, restricciones) y lo que lo separa de un producto en producción.
+> Fecha de corte: 2026-12-13 (ciclo 43: fechas con número y mes dictadas cuentan como otro día y deshacer desde misiones olvida la frase aprendida; ciclo 42: persist() en el primer guardado, estado en «Tus datos» y aviso al reponer Dieta con el «−»; ciclo 41: editor de rutinas de Gym, aviso al reponer la sesión de Gym y «Escribir a mano» con la clave del usuario en vez del proxy de dev; ciclo 40: espacio de almacenamiento medido y avisado, y confirmación «¿Apuntar en X?» en la captura sin clave; módulo Comida completo, fases 1-3). Describe lo que hay en el código que no está ya en `CLAUDE.md` (comandos, arquitectura de `core/`, restricciones) y lo que lo separa de un producto en producción.
 
 ## 1. Qué es
 
@@ -61,6 +61,7 @@ Feedback: avisos anunciados por regiones `role="status"` (`liveText` en `compone
 | Comida (menores) | borrar un plato usa `window.confirm` (desviación declarada de U-FD10, coherente con el resto de la app); la fusión puede traer dos platos con el mismo nombre (ciclo 39 solo impide crear repetidos); la media semanal se muestra «X / Y kcal/día»; `sameFood` en `merge.ts` compara con `JSON.stringify` (poco legible); `App.tsx` ya no crece por Comida: el estado y los handlers viven en `src/useFood.ts` (ciclo 31a; App ~484 líneas). | — |
 | Ciclo 40 (menores) | `Inicio` repite `storageUsage` (un `getItem` por clave) con cada cambio de `events`/`food`: con >3 MB cuesta unos ms por toque en «+» (`ponytail:` en `App.tsx`); la cifra de ~170 car./entrada de Comida no se mide en ningún test; `STORAGE_QUOTA` es una estimación (la cuota real no es consultable). | Revisar si el uso real se acerca al 70 %. |
 | Ciclo 41 (menores) | `GymView.tsx` queda en 309 líneas (spec < 260); `GymStats.tsx` exporta tres tarjetas por orden de pantalla (`ponytail:`); la aserción de que la copia no contiene `manual` solo prueba `exportBackup([])`; `aiError` de `classifyAI` no se muestra (cae a heurística sin avisar). | Sin acción salvo que molesten. |
+| Ciclo 43 (menores) | «mes + número» solo se protege con unidades/series: «may 3 eggs» o «mayo 2 vasos» cuentan como otro día (solo aviso C6); si una frase se capturó dos veces y se deshace una, se olvida la memoria de ambas (se reaprende); `capturedRef` no se limpia en la sesión. | Sin acción salvo que molesten. |
 | Copy | Quedan textos y claves con «demo» (`life-rpg-demo-v1`, «Party de ejemplo»). | Se quedan de momento (decisión 2026-10-12). |
 
 Simplificaciones deliberadas: comentarios `ponytail:` en el código (`git grep -n "ponytail:"`).
