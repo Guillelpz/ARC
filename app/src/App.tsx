@@ -127,9 +127,11 @@ export default function App() {
   // oxlint-disable-next-line react/set-state-in-effect -- ver ponytail
   useEffect(() => { const ok = saveGym(gym); if (ok !== null) setUnsaved(u => (u.gym === !ok ? u : { ...u, gym: !ok })) }, [gym])
   const [usage, setUsage] = useState(() => storageUsage())
-  // ponytail: con >3 MB, medir solo al entrar en Inicio (getItem copia cadenas grandes); hoy se mide también tras cada guardado hecho en Inicio.
+  const [usageTick, remeasure] = useReducer((n: number) => n + 1, 0)
+  // ponytail: se mide al entrar en Inicio y tras importar/fusionar/recuperar/borrar; lo que se apunta estando en Inicio no se vuelve a medir hasta volver a entrar.
+  // Debe ir DESPUÉS de los efectos de guardado (y de useFood): mide lo ya escrito en el mismo commit.
   // oxlint-disable-next-line react/set-state-in-effect -- medir tras guardar (mismo patrón que los efectos de guardado)
-  useEffect(() => { if (screen === 'home') setUsage(storageUsage()) }, [screen, events, custom, gym, food])
+  useEffect(() => { if (screen === 'home') setUsage(storageUsage()) }, [screen, usageTick])
   const saveFailed = unsaved.events || unsaved.custom || unsaved.gym || foodUnsaved
   // ponytail: si dos pestañas escriben en menos tiempo del que tarda en llegar el evento `storage`, la última escritura pisa a la otra.
   // Cerrarlo de verdad exige fusionar eventos o Web Locks.
@@ -390,7 +392,7 @@ export default function App() {
     if (hasData && !backupCurrent()) return setNotice('No se pudo guardar la copia interna, así que no se ha borrado nada. Exporta una copia y vuelve a intentarlo.')
     setCanRestore(hasLastBackup())
     clearMemo()
-    setEvents([]); setCustom(EMPTY_CUSTOM); setGym(EMPTY_GYM); setFood(EMPTY_FOOD); setToast(null); setGain(null); setKept(null); setOvertake(null); setRecord(null)
+    remeasure(); setEvents([]); setCustom(EMPTY_CUSTOM); setGym(EMPTY_GYM); setFood(EMPTY_FOOD); setToast(null); setGain(null); setKept(null); setOvertake(null); setRecord(null)
   }
 
   async function exportData(): Promise<boolean> {
@@ -430,7 +432,7 @@ export default function App() {
     setCanRestore(hasLastBackup())
     unlockStorage()
     const g = b.gym ?? EMPTY_GYM, f = b.food ?? EMPTY_FOOD // las reglas de sesiones y de Dieta también rigen al importar (normalmente no añaden nada)
-    setEvents(withAutos(b.events, g, f)); setCustom(b.custom); setGym(g); setFood(f); setToast(null); setGain(null); setKept(null); setOvertake(null)
+    remeasure(); setEvents(withAutos(b.events, g, f)); setCustom(b.custom); setGym(g); setFood(f); setToast(null); setGain(null); setKept(null); setOvertake(null)
     const nr = b.gym?.routines?.length ?? 0
     setNotice(`Copia importada: ${n} registros y ${m} misiones nuevas${nr > 0 ? ` y ${nr} rutinas` : ''}.`)
   }
@@ -453,7 +455,7 @@ export default function App() {
     if (hasData && !backupCurrent()) return setNotice('No se pudo guardar la copia interna, así que no se ha fusionado nada. Exporta una copia y vuelve a intentarlo.')
     setCanRestore(hasLastBackup()); unlockStorage()
     // una fusión puede juntar una serie viva de un dispositivo con la sesión retirada en el otro
-    setEvents(withAutos(r.events, r.gym, r.food)); setCustom(r.custom); setGym(r.gym); setFood(r.food); setToast(null); setGain(null); setKept(null); setOvertake(null)
+    remeasure(); setEvents(withAutos(r.events, r.gym, r.food)); setCustom(r.custom); setGym(r.gym); setFood(r.food); setToast(null); setGain(null); setKept(null); setOvertake(null)
     setNotice(`Copia fusionada: ${r.added} registros y ${r.trackersAdded} misiones nuevas${gymText}.`)
   }
 
@@ -473,7 +475,7 @@ export default function App() {
       : kLocal > 0 ? ` Esta copia es anterior al módulo Gym: tus ${kLocal} series de gym se conservan y los días con series vuelven a contar como sesión.` : ''
     if (!window.confirm(`¿Recuperar la copia guardada antes de tu último «Importar» o «Borrar todo»? Se reemplazan tus ${events.length} registros y ${custom.trackers.length} misiones nuevas por ${ev.length} y ${cu.trackers.length}.${r.dropped ? ` Se ignorarán ${r.dropped} elementos no válidos.` : ''}${r.fixed ? ` Se corregirán ${r.fixed} elementos con campos no válidos.` : ''}${gymText}${foodText} Lo que tienes ahora queda guardado como copia: si cambias de idea, pulsa otra vez «Recuperar copia anterior».`)) return
     if (!restoreLast(r)) return setNotice('No se pudo recuperar la copia, así que no se ha cambiado nada. Exporta una copia y vuelve a intentarlo.')
-    setEvents(ev2); setCustom(cu); setGym(gymF); setFood(foodF); setToast(null); setGain(null); setKept(null); setOvertake(null)
+    remeasure(); setEvents(ev2); setCustom(cu); setGym(gymF); setFood(foodF); setToast(null); setGain(null); setKept(null); setOvertake(null)
     setNotice(`Copia recuperada: ${ev.length} registros y ${cu.trackers.length} misiones nuevas.`)
   }
 

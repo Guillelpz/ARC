@@ -2305,3 +2305,13 @@ test('U-S2 aviso del 70 % con una copia dañada de 3,6 M', () => {
   expect(w.textContent).toContain('Incluye 1 copia de datos dañados')
   expect(btn('Exportar copia')).toBeTruthy()
 })
+
+test('U-S3 importar vuelve a medir el espacio sin salir de Inicio', async () => {
+  localStorage.setItem('life-rpg-food-v1.backup.20261008T123456', 'x'.repeat(3_400_000))
+  const { container } = render(<App />)
+  expect(screen.queryByText(/casi lleno/)).toBeNull()
+  const ev = Array.from({ length: 2000 }, (_, i) => ({ id: `s${i}`, trackerId: 'gym', amount: 1, occurredAt: '2026-10-05T09:00:00' }))
+  vi.mocked(window.confirm).mockReturnValueOnce(true)
+  importFile(container, exportBackup(ev, { trackers: [], proposals: [] }, 'x'))
+  expect(await screen.findByText(/está casi lleno/)).toBeTruthy()
+})
