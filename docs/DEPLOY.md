@@ -6,8 +6,7 @@ GitHub Pages está activo en `https://guillelpz.github.io/ARC/`. La app es un si
 
 - Cada origen (`localhost`, `*.github.io`, `*.pages.dev`) tiene su propio localStorage. Para llevar tus datos: **Exportar** en local e **Importar** en el sitio.
 - No hay servidor: los datos siguen en el navegador de cada persona. La URL es pública.
-- **Nunca** definas `ANTHROPIC_API_KEY` en el hosting. Sin ella, la IA se desactiva sola y «Nuevo» usa la heurística. Publica siempre el build del hosting, no uno local.
-- Un `npm run build` nunca usa la IA, aunque exista `app/.env.local`: `__AI_PROXY__` solo es `true` en `npm run dev`. `npm run preview` sirve ese mismo build, sin IA.
+- La IA solo funciona con la clave que cada usuario pega en Ajustes; no hay variable de entorno ni proxy. Publica siempre el build del hosting, no uno local.
 - `index.html` enlaza `/favicon.svg`; Vite lo reescribe con `base` al hacer el build, no hay que tocarlo.
 
 ## GitHub Pages
@@ -53,7 +52,7 @@ GitHub Pages está activo en `https://guillelpz.github.io/ARC/`. La app es un si
 - [ ] La URL carga con estilos y favicon.
 - [ ] Registrar algo y recargar: persiste.
 - [ ] Exportar en local → Importar en el sitio: los datos aparecen.
-- [ ] «Nuevo» responde al instante con la propuesta heurística y no hay peticiones a `/api/claude` en Network.
+- [ ] «Escribir a mano» sin clave responde al instante con la heurística y no hay peticiones a `api.anthropic.com` en Network.
 - [ ] Probado desde el móvil.
 - [ ] Android/Chrome: aparece «Instalar app». La app instalada abre en `/ARC/` a pantalla completa con su icono.
 - [ ] Con modo avión, después de una visita, la app abre con los datos.

@@ -11,6 +11,8 @@ export const PASSED: Record<RankMetric, { card: string; badge: string; label: st
 export const RANK_NAME: Record<RankMetric, string> = { hero: 'HERO', villain: 'VILLAIN', depth: 'profundidad' }
 
 
+export const KEPT_TEXT = 'Hay series ese día: la sesión se mantiene.'
+
 export function liveText(toast: Toast | null, o: Overtake | null): string {
   if (toast) return toast.detail ? `${toast.title}. ${toast.detail}` : toast.title
   if (!o) return ''

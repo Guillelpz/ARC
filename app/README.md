@@ -9,4 +9,4 @@ npm run build   # type-check + build de producción
 npm run lint    # oxlint
 ```
 
-Clasificación con IA (opcional, solo `npm run dev`): crear `.env.local` con `ANTHROPIC_API_KEY=...`. Sin key, la app usa la heurística local.
+La IA (opcional) se configura en Ajustes con la clave de Anthropic del usuario. Sin clave, la app usa la heurística local.

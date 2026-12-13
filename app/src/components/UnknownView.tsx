@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArchiveRestore, Check, CircleAlert, Sparkles, X } from 'lucide-react'
 import type { Branch, Classification, Party, Tracker, TrackerDraft, VoteResult } from '../core/types'
-import { TYPE_DEFAULTS, buttonLabel, classifyAI, createTracker, findSimilar, isValidName, isValidUnit, normalizeText, trackerName } from '../core/classify'
+import { TYPE_DEFAULTS, buttonLabel, createTracker, findSimilar, isValidName, isValidUnit, normalizeText, trackerName } from '../core/classify'
 import { vote } from '../core/party'
 import { Segmented } from './Segmented'
 import { BRANCH_BTN, BTN, CARD, LABEL, PRESS } from './branchTone'
@@ -14,6 +14,8 @@ type Props = {
   onPropose: (trackerId: string, partyIds: string[]) => void
   onGoToMissions: (b: Branch) => void
   onUnarchive: (t: Tracker) => void
+  onClassify: (text: string, trackers: Tracker[], useAi: boolean) => Promise<Classification>
+  ai: { notice: boolean; onAck: () => void } // notice = hay clave válida y el aviso aún no se ha aceptado
   initialText?: string
 }
 
@@ -28,7 +30,7 @@ const TYPES: { value: Tracker['type']; label: string }[] = [
   { value: 'custom', label: 'Otro' },
 ]
 
-export function UnknownView({ trackers, parties, onCreate, onAdd, onPropose, onGoToMissions, onUnarchive, initialText = '' }: Props) {
+export function UnknownView({ trackers, parties, onCreate, onAdd, onPropose, onGoToMissions, onUnarchive, onClassify, ai: aiCfg, initialText = '' }: Props) {
   const [step, setStep] = useState<Step>('write')
   const [text, setText] = useState(initialText)
   const [ai, setAi] = useState<Classification | null>(null)
@@ -38,6 +40,10 @@ export function UnknownView({ trackers, parties, onCreate, onAdd, onPropose, onG
   const [results, setResults] = useState<VoteResult[]>([])
   const [skipped, setSkipped] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [ask, setAsk] = useState(false)
+  const [choice, setChoice] = useState<'ai' | 'local' | null>(null) // «Sin IA» no guarda nada: no se vuelve a preguntar en esta visita
+  const askRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { if (ask) askRef.current?.focus() }, [ask])
 
   const active = trackers.filter(t => !t.archived) // trackers = todas, incluidas archivadas
   const valid = isValidName(text)
@@ -45,10 +51,16 @@ export function UnknownView({ trackers, parties, onCreate, onAdd, onPropose, onG
   const canAnalyze = valid && !dup
   const similar = dup ?? (valid ? findSimilar(text, trackers) : undefined)
 
-  async function analyze() {
+  function analyze() {
     if (!canAnalyze || loading) return
-    setLoading(true)
-    const c = await classifyAI(text, active)
+    if (choice === 'local') return run(false) // «Sin IA» vale para toda la visita; el reinicio no lo borra
+    if (aiCfg.notice && !choice) return setAsk(true)
+    run(true)
+  }
+
+  async function run(useAi: boolean) {
+    setAsk(false); setChoice(useAi ? 'ai' : 'local'); setLoading(true)
+    const c = await onClassify(text, active, useAi)
     setLoading(false)
     setAi(c)
     setDraft({ name: trackerName(text), branch: c.branch, type: c.type, xpPerUnit: c.xpPerUnit })
@@ -127,9 +139,20 @@ export function UnknownView({ trackers, parties, onCreate, onAdd, onPropose, onG
                   Sumar a {similar.name} · {similar.buttonLabel}
                 </button>
               )}
-              <button type="submit" disabled={!canAnalyze || loading} aria-busy={loading} className={NEUTRAL}>
-                <Sparkles className={`size-4 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden="true" /> {loading ? 'Analizando…' : 'Analizar con IA'}
-              </button>
+              {ask ? (
+                <section aria-labelledby="ai-privacy" className="flex flex-col gap-2 rounded-lg border border-app-border p-3">
+                  <h2 id="ai-privacy" ref={askRef} tabIndex={-1} className="text-sm font-semibold outline-app-text focus-visible:outline-2">Antes de analizar con IA</h2>
+                  <p className="text-sm text-app-muted">Con tu clave de Anthropic, lo que escribes aquí y los nombres de tus misiones se envían a Anthropic (Claude Haiku) para proponer la rama y el tipo. No se envía nada más. Si eliges «Sin IA», se analiza en este dispositivo.</p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button type="button" className={NEUTRAL} onClick={() => { aiCfg.onAck(); run(true) }}>Entendido</button>
+                    <button type="button" className={SECONDARY} onClick={() => run(false)}>Sin IA</button>
+                  </div>
+                </section>
+              ) : (
+                <button type="submit" disabled={!canAnalyze || loading} aria-busy={loading} className={NEUTRAL}>
+                  <Sparkles className={`size-4 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden="true" /> {loading ? 'Analizando…' : 'Analizar con IA'}
+                </button>
+              )}
             </form>
           )}
 

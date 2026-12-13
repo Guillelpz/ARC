@@ -32,6 +32,14 @@ test('A3 HERO', async () => { render(<App />); example(); go('HERO'); expect(awa
 test('A4 VILLAIN', async () => { render(<App />); example(); go('VILLAIN'); expect(await serious()).toEqual([]) })
 test('A5 Nuevo: captura con el aviso de privacidad', async () => { render(<App />); go('Nuevo'); expect(screen.getByRole('heading', { name: 'Privacidad de la voz' })).toBeTruthy(); expect(await serious()).toEqual([]) })
 test('A-C1 Nuevo a mano', async () => { render(<App />); go('Nuevo'); fireEvent.click(screen.getByRole('button', { name: 'Escribir a mano' })); expect(await serious()).toEqual([]) })
+test('A-C2 Nuevo a mano con el aviso de la IA', async () => {
+  localStorage.setItem('life-rpg-ai-key-v1', 'sk-ant-test-0000000000000000')
+  render(<App />); go('Nuevo'); fireEvent.click(screen.getByRole('button', { name: 'Escribir a mano' }))
+  fireEvent.change(screen.getByLabelText('¿Qué has hecho?'), { target: { value: 'meditar' } })
+  fireEvent.click(screen.getByRole('button', { name: /Analizar con IA/ }))
+  expect(screen.getByRole('heading', { name: 'Antes de analizar con IA' })).toBeTruthy()
+  expect(await serious()).toEqual([])
+})
 test('A6 Party', async () => { render(<App />); example(); go('Party'); expect(await serious()).toEqual([]) })
 
 test('U19 liveText de banners', () => {
@@ -73,6 +81,18 @@ test('A10 Gym con rutina cargada, progreso y volumen; Inicio con la fila Gym', a
   expect(await serious()).toEqual([])
   go('Inicio')
   expect(screen.getByRole('button', { name: /^Gym.*1 serie · 1 ejercicio$/ })).toBeTruthy()
+  expect(await serious()).toEqual([])
+})
+
+test('A-R1 Gym con el editor de rutinas abierto', async () => {
+  render(<App />); go('Yo'); fireEvent.click(screen.getByRole('button', { name: /^Gym/ }))
+  fireEvent.change(screen.getByLabelText(/^Peso \(/), { target: { value: '100' } })
+  fireEvent.change(screen.getByLabelText('Repeticiones'), { target: { value: '5' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Registrar serie' }))
+  fireEvent.change(screen.getByLabelText('Nombre de la rutina'), { target: { value: 'Push day' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar rutina' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Editar rutina Push day' }))
+  expect(screen.getByRole('heading', { name: 'Editar rutina' })).toBeTruthy()
   expect(await serious()).toEqual([])
 })
 

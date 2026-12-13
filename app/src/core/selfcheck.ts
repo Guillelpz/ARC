@@ -4,12 +4,12 @@ import { allTrackers, logGoal, setGoal, setLimit, TRACKERS, unitFor } from './tr
 import { addDays, byRecent, clampAmount, dayTotal, daysLeftInWeek, branchWeekly, history, localDate, mondayOf, streak, todaySummary, total, undoneIds, weekly } from './stats'
 import { deriveGame, diffLevelDowns, diffLevelUps, weeklyXp } from './rpg'
 import { buildRanking, countsIn, derivePartyState, overtakes, PARTIES, partyCriteria, proposeTo, rankScore, vote } from './party'
-import { buttonLabel, classify, createTracker, editTracker, exactTracker, findSimilar, isDuplicateName, isValidName, trackerName } from './classify'
+import { TYPE_DEFAULTS, buttonLabel, classificationFromAI, classify, createTracker, editTracker, exactTracker, findSimilar, isDuplicateName, isValidName, trackerName } from './classify'
 import { FOOD_PRIVACY_KEY, storageUsage, usageWarn, exportBackup, isDataKey, loadFoodPrivacy, parseBackup, parseCustom, readFood, readGym, saveFoodPrivacy } from './storage'
 import { mergeBackup } from './merge'
 import { ALIASES, draftText, fromAI, isComplete, matchExercise, normalizeVoice, parseGym, pickDraft, type GymDraft } from './voice'
 import { MEMO_MAX, forget, learn, localCapture, memoKey, readMemo, recall, type Memo } from './memory'
-import { CAPTURE_SYSTEM, FOOD_SYSTEM, capturePrompt, captureSchema, foodItemSchema, foodPrompt, foodSchema, voicePrompt, voiceSchema } from './haiku'
+import { CAPTURE_SYSTEM, classifyPrompt, classifySchema, FOOD_SYSTEM, capturePrompt, captureSchema, foodItemSchema, foodPrompt, foodSchema, voicePrompt, voiceSchema } from './haiku'
 import { ALL_UNITS, captureFromAI, captureNorm, convNote, deviceSure, isOtherDay, isReady, localFood, needsConfirm, pickCapture, routeCapture, type CaptureCommand, type CaptureCtx } from './capture'
 import { CATALOG } from './foodCatalog'
 import { allFoods, foodByRef, dayTotals, fmtKcal, fold, dietActive, dietDays, dietSync, frequentFoods, foodWeekly, goalOn, inRange, kcalRange, lastPortion, copyDay, hasCopy, makeEntry, mealNameTaken, mealEntries, mealFromEntries, nameTaken, parseKcal, parseMacro, parsePct, parseQty, parseServings, portion, quickEntry, recentFoods, searchFoods, setFoodGoal, undoEntries, withDiet } from './food'
@@ -18,7 +18,7 @@ import { labelContent, labelFromAI, labelSchema } from './label'
 import { VOICE_ALIASES, SERVING_WORDS, GENERIC_SERVING } from './foodAliases'
 import { MAX_FOOD_ITEMS, estimateEntry, foodItemsFromAI, foodNorm, itemReady, itemText, parseFoodVoice, pluralEq, voiceAdds } from './foodVoice'
 import type { Food, FoodData, FoodEntry, FoodGoal, FoodLogEntry } from './types'
-import { EXERCISES, GROUPS, LB_KG, autoSession, beaten, convert, e1rm, ensureAuto, fmtWeight, fromKg, liveSets, parseWeight, retractAuto, recordText, records, groupVolume, undoMany, gymDay, routineFromDay, routineProgress, setDays, stepWeight, toKg, weeklyBest1rm } from './gym'
+import { EXERCISES, GROUPS, checkRoutine, LB_KG, autoSession, beaten, convert, e1rm, ensureAuto, fmtWeight, fromKg, liveSets, parseWeight, retractAuto, recordText, records, groupVolume, undoMany, gymDay, routineFromDay, routineProgress, setDays, stepWeight, toKg, weeklyBest1rm } from './gym'
 
 // Oráculo de dominio. Si falla, se arregla el motor, nunca los asserts.
 export function runSelfCheck() {
@@ -567,6 +567,33 @@ export function runSelfCheck() {
       const dup = readGym({ log: [], exercises: [], routines: [rA, { ...rA, name: 'Otra' }, rB] })!
       const clean = readGym({ log: [], exercises: [], routines: [rA, rB] })!
       ok(JSON.stringify(dup.data.routines) === JSON.stringify([rA, rB]) && dup.dropped === 1 && clean.dropped === 0, 'GY23 readGym: rutinas repetidas, gana la primera')
+    }
+    // GY24 (ciclo 41) — checkRoutine
+    {
+      const a = { id: 'routine-a', name: 'Push', items: [{ exerciseId: 'bench-press', sets: 3 }, { exerciseId: 'squat', sets: 2 }] }
+      const b = { id: 'routine-b', name: 'Pierna', items: [{ exerciseId: 'squat', sets: 4 }] }
+      const snap = JSON.stringify(a)
+      const it = (sets: number) => [{ exerciseId: 'bench-press', sets }]
+      const many = Array.from({ length: 21 }, (_, i) => ({ exerciseId: `e${i}`, sets: 1 }))
+      ok(checkRoutine(a, [a, b]) === null && checkRoutine({ ...a, name: 'piérna' }, [a, b]) === 'dup' && checkRoutine({ ...a, name: 'P' }, [a, b]) === 'name' &&
+        checkRoutine({ ...a, items: [] }, [a, b]) === 'empty' &&
+        checkRoutine({ ...a, items: [a.items[0], a.items[0]] }, [a, b]) === 'items' &&
+        [0, 11, 2.5].every(n => checkRoutine({ ...a, items: it(n) }, [a, b]) === 'items') &&
+        checkRoutine({ ...a, items: many }, [a, b]) === 'items' && checkRoutine(a, []) === null && JSON.stringify(a) === snap, 'GY24 checkRoutine')
+    }
+    // AI1 (ciclo 41) — classificationFromAI
+    {
+      const good = { branch: 'villain', confidence: 'alta', type: 'count', reason: ' Comida basura ', matchId: 'burgers' }
+      const g = classificationFromAI(good, ['burgers'])
+      const bad = [{ ...good, branch: 'x' }, { ...good, matchId: 'zzz' }, { ...good, reason: '  ' }, { ...good, type: 'custom' }, null, 'texto']
+      ok(g?.reason === 'Comida basura' && g.xpPerUnit === TYPE_DEFAULTS.count.xpPerUnit && g.matchId === 'burgers' && g.reasons.length === 0 &&
+        classificationFromAI({ ...good, matchId: 'none' }, ['burgers'])?.matchId === undefined && bad.every(v => classificationFromAI(v, ['burgers']) === null), 'AI1 classificationFromAI')
+    }
+    // AI2 — classifyPrompt y classifySchema
+    {
+      const p = classifyPrompt('<b>pizza</b>', [{ ...TRACKERS[0], id: 'beer', name: 'Be<e>r' }])
+      ok(!p.includes('<b>') && !p.includes('<e>') && p.includes('<actividad>') && p.includes('beer:') &&
+        JSON.stringify(classifySchema(['beer']).properties.matchId.enum) === JSON.stringify(['beer', 'none']), 'AI2 classifyPrompt y classifySchema')
     }
     // GY22 — undoMany (deshacer un comando de voz de varias series)
     {

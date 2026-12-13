@@ -12,7 +12,7 @@ import { forget, learn } from './core/memory'
 import { fetchOff } from './core/off'
 import { askLabel, type LabelResult } from './core/label'
 import { downscale } from './image'
-import { askHaiku, interpretCapture, interpretFood, interpretGym, type HaikuError } from './core/haiku'
+import { askHaiku, classifyAI, interpretCapture, interpretFood, interpretGym, type HaikuError } from './core/haiku'
 import type { CaptureCommand, NewHabit } from './core/capture'
 import type { FoodItem } from './core/foodVoice'
 import { TYPE_DEFAULTS, createTracker } from './core/classify'
@@ -36,7 +36,7 @@ import type { Gain } from './components/TrackerCard'
 import { SAVE_FAIL_TEXT } from './components/SaveFailBanner'
 import { STALE_TAB_TEXT, UpdateBanner } from './components/UpdateBanner'
 import { registerSW } from './pwa'
-import { liveText } from './components/liveText'
+import { KEPT_TEXT, liveText } from './components/liveText'
 import { LevelUpToast, OvertakeBanner, PassedBanner, RecordBanner, type Overtake, type RecordNotice, type Toast } from './components/LevelUpToast'
 
 const uuid = () => crypto.randomUUID()
@@ -74,6 +74,7 @@ export default function App() {
   const [toast, setToast] = useState<Toast | null>(null)
   const [gain, setGain] = useState<Gain | null>(null)
   const [overtake, setOvertake] = useState<Overtake | null>(null)
+  const [kept, setKept] = useState<{ trackerId: string; key: string } | null>(null) // aviso de «la sesión se mantiene»
   const [record, setRecord] = useState<RecordNotice | null>(null)
   const [canRestore, setCanRestore] = useState(hasLastBackup)
   const [lastExport, setLastExport] = useState(loadLastExport)
@@ -100,7 +101,7 @@ export default function App() {
     const key = loadAiKey()
     return key ? askLabel(img.data, key) : { ok: false, error: 'auth' }
   }
-  const ackFood = (k: 'off' | 'label') => { const next = { ...loadFoodPrivacy(), [k]: new Date().toISOString() }; saveFoodPrivacy(next); setFoodAck(next) }
+  const ackFood = (k: 'off' | 'label' | 'manual') => { const next = { ...loadFoodPrivacy(), [k]: new Date().toISOString() }; saveFoodPrivacy(next); setFoodAck(next) }
   const ackVoice = () => { saveVoicePrefs({ ...loadVoicePrefs(), privacyAck: new Date().toISOString() }); setVoiceAck(true) }
 
   const [, refresh] = useReducer((n: number) => n + 1, 0)
@@ -167,6 +168,11 @@ export default function App() {
     const id = setTimeout(() => setOvertake(null), 3200)
     return () => clearTimeout(id)
   }, [overtake, toast])
+  useEffect(() => {
+    if (!kept) return
+    const id = setTimeout(() => setKept(null), 3200)
+    return () => clearTimeout(id)
+  }, [kept])
 
   const dietTracker = () => trackers.find(t => t.id === DIET_TRACKER)!
   function pushDiet(evs: ActivityEvent[]) { push(evs, dietTracker()) }
@@ -239,6 +245,7 @@ export default function App() {
     // Regla: día con series vivas ⇒ al menos 1 sesión de Gym. Si el deshacer o el «−» la rompe, se repone en el mismo guardado (neto 0).
     const extra = t.id === GYM_TRACKER && amount < 0 ? ensureAuto([...events, ev], gym.log, [day])
       : t.id === DIET_TRACKER && amount < 0 ? dietSync([...events, ev], food, [day], today, uuid) : [] // Dieta: «−» manual de un día en rango → se repone la automática (neto 0)
+    if (t.id === GYM_TRACKER && amount < 0 && extra.length) setKept({ trackerId: t.id, key: ev.id })
     push([ev, ...extra], t)
     return amount + extra.length
   }
@@ -283,7 +290,10 @@ export default function App() {
   }
   const setUnit = (u: WeightUnit) => setGym(g => { const { unit: _, ...rest } = g; return u === 'lbs' ? { ...rest, unit: u } : rest })
 
-  const saveRoutine = (r: Routine) => setGym(g => ({ ...g, routines: [...(g.routines ?? []), r] }))
+  const saveRoutine = (r: Routine) => setGym(g => {
+    const rs = g.routines ?? []
+    return { ...g, routines: rs.some(x => x.id === r.id) ? rs.map(x => (x.id === r.id ? r : x)) : [...rs, r] }
+  })
   const deleteRoutine = (id: string) => setGym(g => {
     const { routines: _, ...rest } = g
     const left = (g.routines ?? []).filter(r => r.id !== id)
@@ -380,7 +390,7 @@ export default function App() {
     if (hasData && !backupCurrent()) return setNotice('No se pudo guardar la copia interna, así que no se ha borrado nada. Exporta una copia y vuelve a intentarlo.')
     setCanRestore(hasLastBackup())
     clearMemo()
-    setEvents([]); setCustom(EMPTY_CUSTOM); setGym(EMPTY_GYM); setFood(EMPTY_FOOD); setToast(null); setGain(null); setOvertake(null); setRecord(null)
+    setEvents([]); setCustom(EMPTY_CUSTOM); setGym(EMPTY_GYM); setFood(EMPTY_FOOD); setToast(null); setGain(null); setKept(null); setOvertake(null); setRecord(null)
   }
 
   async function exportData(): Promise<boolean> {
@@ -420,7 +430,7 @@ export default function App() {
     setCanRestore(hasLastBackup())
     unlockStorage()
     const g = b.gym ?? EMPTY_GYM, f = b.food ?? EMPTY_FOOD // las reglas de sesiones y de Dieta también rigen al importar (normalmente no añaden nada)
-    setEvents(withAutos(b.events, g, f)); setCustom(b.custom); setGym(g); setFood(f); setToast(null); setGain(null); setOvertake(null)
+    setEvents(withAutos(b.events, g, f)); setCustom(b.custom); setGym(g); setFood(f); setToast(null); setGain(null); setKept(null); setOvertake(null)
     const nr = b.gym?.routines?.length ?? 0
     setNotice(`Copia importada: ${n} registros y ${m} misiones nuevas${nr > 0 ? ` y ${nr} rutinas` : ''}.`)
   }
@@ -443,7 +453,7 @@ export default function App() {
     if (hasData && !backupCurrent()) return setNotice('No se pudo guardar la copia interna, así que no se ha fusionado nada. Exporta una copia y vuelve a intentarlo.')
     setCanRestore(hasLastBackup()); unlockStorage()
     // una fusión puede juntar una serie viva de un dispositivo con la sesión retirada en el otro
-    setEvents(withAutos(r.events, r.gym, r.food)); setCustom(r.custom); setGym(r.gym); setFood(r.food); setToast(null); setGain(null); setOvertake(null)
+    setEvents(withAutos(r.events, r.gym, r.food)); setCustom(r.custom); setGym(r.gym); setFood(r.food); setToast(null); setGain(null); setKept(null); setOvertake(null)
     setNotice(`Copia fusionada: ${r.added} registros y ${r.trackersAdded} misiones nuevas${gymText}.`)
   }
 
@@ -463,7 +473,7 @@ export default function App() {
       : kLocal > 0 ? ` Esta copia es anterior al módulo Gym: tus ${kLocal} series de gym se conservan y los días con series vuelven a contar como sesión.` : ''
     if (!window.confirm(`¿Recuperar la copia guardada antes de tu último «Importar» o «Borrar todo»? Se reemplazan tus ${events.length} registros y ${custom.trackers.length} misiones nuevas por ${ev.length} y ${cu.trackers.length}.${r.dropped ? ` Se ignorarán ${r.dropped} elementos no válidos.` : ''}${r.fixed ? ` Se corregirán ${r.fixed} elementos con campos no válidos.` : ''}${gymText}${foodText} Lo que tienes ahora queda guardado como copia: si cambias de idea, pulsa otra vez «Recuperar copia anterior».`)) return
     if (!restoreLast(r)) return setNotice('No se pudo recuperar la copia, así que no se ha cambiado nada. Exporta una copia y vuelve a intentarlo.')
-    setEvents(ev2); setCustom(cu); setGym(gymF); setFood(foodF); setToast(null); setGain(null); setOvertake(null)
+    setEvents(ev2); setCustom(cu); setGym(gymF); setFood(foodF); setToast(null); setGain(null); setKept(null); setOvertake(null)
     setNotice(`Copia recuperada: ${ev.length} registros y ${cu.trackers.length} misiones nuevas.`)
   }
 
@@ -476,7 +486,7 @@ export default function App() {
           notice={notice} saveFailed={saveFailed} onDismissNotice={() => setNotice(null)} />
       )}
       {(screen === 'hero' || screen === 'villain') && (
-        <MissionsView key={screen} branch={screen} game={game} partyStates={partyStates} gain={gain} events={events} today={today} onAdd={add} onUndo={undo} onSave={saveTracker} onPropose={propose} saveFailed={saveFailed} onExport={exportData} />
+        <MissionsView key={screen} branch={screen} game={game} partyStates={partyStates} gain={gain} events={events} today={today} onAdd={add} onUndo={undo} onSave={saveTracker} onPropose={propose} saveFailed={saveFailed} onExport={exportData} kept={kept} />
       )}
       {screen === 'new' && (
         newMode === 'capture'
@@ -485,7 +495,7 @@ export default function App() {
               onGymEdit={d => openGymWith(d, editNote(d, activeExercises, gym.unit ?? 'kg'))} onGymIncomplete={(d, missing: VoiceMissing[]) => openGymWith(d, incompleteNote(missing))}
               onCreate={captureCreate} onUndoCreate={undoCreate} onGoToMissions={go} onManual={openManual} onBusy={b => { captureBusy.current = b }}
               foods={food.foods} onSaveFood={adds => foodHandlers.addVoice(adds, today)} onUndoFood={foodHandlers.undoVoice} onOpenFood={openFoodWith} />
-          : <UnknownView key={manualText} initialText={manualText} trackers={trackers} parties={PARTIES} onCreate={create} onAdd={add} onPropose={propose} onGoToMissions={go} onUnarchive={unarchive} />
+          : <UnknownView key={manualText} initialText={manualText} trackers={trackers} parties={PARTIES} onCreate={create} onAdd={add} onPropose={propose} onGoToMissions={go} onUnarchive={unarchive} onClassify={(text, list, useAi) => classifyAI(text, list, useAi ? loadAiKey() : null, navigator.onLine !== false)} ai={{ notice: aiKey.hint !== null && foodAck.manual === undefined, onAck: () => ackFood('manual') }} />
       )}
       {screen === 'party' && (
         <PartyView states={partyStates} selectedId={partyId} onSelect={setPartyId} global={game} today={today} />
@@ -498,7 +508,7 @@ export default function App() {
       {overtake && !toast && (overtake.lost ? <PassedBanner o={overtake} lost={overtake.lost} /> : <OvertakeBanner o={overtake} />)}
       {/* ponytail: dos avisos seguidos con el mismo texto pueden no repetirse en el lector; añadir la key como texto oculto si molesta. */}
       {record && !toast && !overtake && <RecordBanner r={record} />}
-      <p role="status" className="sr-only">{saveFailed ? SAVE_FAIL_TEXT : liveText(toast, overtake)}</p>
+      <p role="status" className="sr-only">{saveFailed ? SAVE_FAIL_TEXT : liveText(toast, overtake) || (kept ? KEPT_TEXT : '')}</p>
       <BottomNav screen={screen} onChange={goTo} />
       {stale ? <UpdateBanner tone={screen === 'hero' || screen === 'gym' || screen === 'food' ? 'hero' : screen === 'villain' ? 'villain' : 'app'} text={STALE_TAB_TEXT} onReload={() => location.reload()} />
         : update && <UpdateBanner tone={screen === 'hero' || screen === 'gym' || screen === 'food' ? 'hero' : screen === 'villain' ? 'villain' : 'app'} onReload={() => location.reload()} onClose={() => setUpdate(false)} />}

@@ -571,6 +571,8 @@ describe('avisos de privacidad de Comida (32.2)', () => {
     expect(loadFoodPrivacy(s)).toEqual({})
     expect(saveFoodPrivacy({ off: '2026-10-15T10:00:00.000Z', label: '2026-10-16T10:00:00.000Z' }, s)).toBe(true)
     expect(loadFoodPrivacy(s)).toEqual({ off: '2026-10-15T10:00:00.000Z', label: '2026-10-16T10:00:00.000Z' })
+    expect(loadFoodPrivacy(fakeStore({ [FOOD_PRIVACY_KEY]: '{"manual":"2026-10-17T10:00:00.000Z"}' }))).toEqual({ manual: '2026-10-17T10:00:00.000Z' })
+    expect(loadFoodPrivacy(fakeStore({ [FOOD_PRIVACY_KEY]: '{"manual":5}' }))).toEqual({})
     for (const raw of ['5', '[]', '{"off":3}', '{roto']) expect(loadFoodPrivacy(fakeStore({ [FOOD_PRIVACY_KEY]: raw }))).toEqual({})
   })
   test('fuera de datos, copias y backupCurrent', () => {

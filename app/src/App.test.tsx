@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { act, cleanup, configure, fireEvent, render, screen, within } from '@testing-library/react'
 import App from './App'
 import { FoodMeals } from './components/FoodMeals'
 import { exportBackup, unlockStorage } from './core/storage'
+import { KEPT_TEXT } from './components/liveText'
 import { SAVE_FAIL_TEXT } from './components/SaveFailBanner'
 import { STALE_TAB_TEXT } from './components/UpdateBanner'
 import { downscale } from './image'
@@ -853,6 +854,108 @@ test('U38 rutinas: guardar, errores, cargar con contadores por día, seleccionar
   expect(screen.getByText('Aún no tienes rutinas.')).toBeTruthy()
   await vi.waitFor(() => expect(gymStored()).not.toHaveProperty('routines'))
   expect(gymStored().log).toHaveLength(3)
+})
+
+test('U41 editar rutina: renombrar, subir, +1 serie, duplicado, quitar y cancelar', async () => {
+  render(<App />); openGym()
+  logSet('100', '5'); logSet('100', '5')
+  fireEvent.change(screen.getByLabelText('Ejercicio'), { target: { value: 'squat' } })
+  logSet('120', '5')
+  const save = (n: string) => { fireEvent.change(screen.getByLabelText('Nombre de la rutina'), { target: { value: n } }); fireEvent.click(screen.getByRole('button', { name: 'Guardar rutina' })) }
+  save('Push day'); save('Pierna')
+  await vi.waitFor(() => expect(gymStored().routines).toHaveLength(2))
+  const id = gymStored().routines[0].id
+  fireEvent.click(screen.getByRole('button', { name: 'Editar rutina Push day' }))
+  await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 3, name: 'Editar rutina' })))
+  fireEvent.change(screen.getByLabelText('Renombrar rutina'), { target: { value: 'PIERNA' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+  expect(screen.getByText('Ya tienes una rutina con ese nombre.')).toBeTruthy()
+  expect(gymStored().routines[0].name).toBe('Push day')
+  expect((screen.getByRole('button', { name: 'Subir Press banca' }) as HTMLButtonElement).disabled).toBe(true)
+  fireEvent.change(screen.getByLabelText('Renombrar rutina'), { target: { value: 'Torso' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Subir Sentadilla' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Más series de Sentadilla' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+  await vi.waitFor(() => expect(gymStored().routines[0]).toEqual({ id, name: 'Torso', items: [{ exerciseId: 'squat', sets: 2 }, { exerciseId: 'bench-press', sets: 2 }] }))
+  expect(statusText()).toContain('Rutina Torso actualizada.')
+  expect(screen.queryByRole('heading', { name: 'Editar rutina' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Editar rutina Torso' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Quitar Sentadilla' }))
+  expect((screen.getByRole('button', { name: 'Quitar Press banca' }) as HTMLButtonElement).disabled).toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+  expect(gymStored().routines[0].items).toHaveLength(2)
+})
+
+test('U42 «−» de la sesión de Gym con series ese día: avisa y la sesión se mantiene', () => {
+  render(<App />)
+  go('HERO')
+  expect((screen.getByRole('button', { name: /^Restar 1 .* a Gym$/ }) as HTMLButtonElement).disabled).toBe(true)
+  openGym(); logSet('100', '5')
+  go('HERO')
+  fireEvent.click(screen.getByRole('button', { name: /^Restar 1 .* a Gym$/ }))
+  expect(screen.getAllByText(KEPT_TEXT).length).toBe(2) // tarjeta + role=status
+  expect(statusText()).toContain(KEPT_TEXT)
+  expect(gymEvents().reduce((n: number, e: { amount: number }) => n + e.amount, 0)).toBe(1)
+})
+
+describe('U43 «Escribir a mano» con Haiku y aviso de privacidad', () => {
+  const PV = 'life-rpg-food-privacy-v1'
+  const haikuOk = () => vi.fn().mockResolvedValue(new Response(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ branch: 'villain', confidence: 'alta', type: 'count', reason: 'Vicio', matchId: 'none' }) }] }), { status: 200 }))
+  const analyze = async () => {
+    render(<App />); go('Nuevo'); fireEvent.click(btn('Escribir a mano'))
+    fireEvent.change(screen.getByLabelText('¿Qué has hecho?'), { target: { value: 'meditar' } })
+    fireEvent.click(btn(/Analizar con IA/))
+  }
+  afterEach(() => vi.unstubAllGlobals())
+
+  test('Entendido guarda manual, llama una vez a Anthropic y muestra la propuesta', async () => {
+    localStorage.setItem(AIK, KEY); const f = haikuOk(); vi.stubGlobal('fetch', f)
+    await analyze()
+    expect(screen.getByRole('heading', { name: 'Antes de analizar con IA' })).toBeTruthy()
+    expect(f).not.toHaveBeenCalled()
+    fireEvent.click(btn('Entendido'))
+    expect(await screen.findByText('La IA propone: VILLAIN')).toBeTruthy()
+    expect(f).toHaveBeenCalledTimes(1)
+    expect(String(f.mock.calls[0][0])).toContain('api.anthropic.com')
+    expect(JSON.parse(localStorage.getItem(PV)!).manual).toBeTruthy()
+    expect(exportBackup([], { trackers: [], proposals: [] }, 'x')).not.toContain('manual')
+  })
+  test('con el aviso aceptado no sale el panel', async () => {
+    localStorage.setItem(AIK, KEY); localStorage.setItem(PV, JSON.stringify({ manual: '2026-10-01T10:00:00.000Z' })); const f = haikuOk(); vi.stubGlobal('fetch', f)
+    await analyze()
+    expect(screen.queryByRole('heading', { name: 'Antes de analizar con IA' })).toBeNull()
+    expect(await screen.findByText('La IA propone: VILLAIN')).toBeTruthy()
+    expect(f).toHaveBeenCalledTimes(1)
+  })
+  test('Sin IA: heurística, sin fetch y sin guardar manual', async () => {
+    localStorage.setItem(AIK, KEY); const f = haikuOk(); vi.stubGlobal('fetch', f)
+    await analyze()
+    fireEvent.click(btn('Sin IA'))
+    expect(await screen.findByText('La IA propone: HERO')).toBeTruthy()
+    expect(f).not.toHaveBeenCalled(); expect(localStorage.getItem(PV)).toBeNull()
+  })
+  test('Sin IA, Volver y analizar de nuevo: sigue sin fetch', async () => {
+    localStorage.setItem(AIK, KEY); const f = haikuOk(); vi.stubGlobal('fetch', f)
+    await analyze()
+    fireEvent.click(btn('Sin IA'))
+    expect(await screen.findByText('La IA propone: HERO')).toBeTruthy()
+    fireEvent.click(btn('Volver'))
+    fireEvent.click(btn(/Analizar con IA/))
+    expect(await screen.findByText('La IA propone: HERO')).toBeTruthy()
+    expect(f).not.toHaveBeenCalled(); expect(localStorage.getItem(PV)).toBeNull()
+  })
+  test('sin clave: sin panel y sin fetch', async () => {
+    const f = haikuOk(); vi.stubGlobal('fetch', f)
+    await analyze()
+    expect(screen.queryByRole('heading', { name: 'Antes de analizar con IA' })).toBeNull()
+    expect(await screen.findByText('La IA propone: HERO')).toBeTruthy()
+    expect(f).not.toHaveBeenCalled()
+  })
+  test('fetch que rechaza: propuesta heurística', async () => {
+    localStorage.setItem(AIK, KEY); localStorage.setItem(PV, JSON.stringify({ manual: '2026-10-01T10:00:00.000Z' })); vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('x')))
+    await analyze()
+    expect(await screen.findByText('La IA propone: HERO')).toBeTruthy()
+  })
 })
 
 // Reconocimiento de voz simulado: dice `window.__voz` al empezar
