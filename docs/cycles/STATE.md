@@ -11,7 +11,11 @@ Ver `docs/WORKFLOW.md`. Ciclos 1–39 cerrados e implementados; ciclo 40 cerrado
 
 ## Ciclo 41 — Rutinas de Gym y «Escribir a mano» con Haiku
 
-Arrancado por el usuario el 2026-12-13 con P40.4 y P40.5 (aprobadas en el ciclo 40, D2). Pasos 1-3 omitidos. Spec `docs/TECH_SPEC-ciclo41.md` (T1-T7). **A1** aprobada por el usuario el 2026-12-13: el aviso de T4 sale también como línea visible en la tarjeta Gym (3,2 s). La decisión «IA solo heurística en producción» deja de valer con T5-T6 (Haiku con la clave del dispositivo, tras su aviso). **Paso 5** (implementer) en curso, en la rama `cycle-41`.
+Arrancado por el usuario el 2026-12-13 con P40.4 y P40.5 (aprobadas en el ciclo 40, D2). Pasos 1-3 omitidos. Spec `docs/TECH_SPEC-ciclo41.md` (T1-T7). **A1** aprobada por el usuario el 2026-12-13: el aviso de T4 sale también como línea visible en la tarjeta Gym (3,2 s). La decisión «IA solo heurística en producción» deja de valer con T5-T6 (Haiku con la clave del dispositivo, tras su aviso). Paso 5 hecho (T1-T7, build/lint/test verdes, e2e 23/23). **Paso 6** (reviewer) en curso.
+
+## Ciclo 42 — aprobado, sin arrancar
+
+Aprobado por el usuario el 2026-12-13 a partir de `cycle-42/evaluation.md`: **P42.1** (proteger el almacenamiento, con los cambios del evaluador) y después **P42.3** (aviso cuando el «−» repone la Dieta; requiere el ciclo 41 integrado). Decisiones: **D1:** `persist()` se pide en el primer guardado (se acepta el diálogo de Firefox). P42.2 → ciclo 43. P42.4 pospuesta otra vez.
 
 ## Ciclo 40 — Almacenamiento y voz sin clave
 
@@ -207,7 +211,7 @@ Decisiones vigentes del usuario (2026-10-12), no se reabren. Algunas frases del 
 - Push de `main` a origin tras cada ciclo cerrado; nunca force-push ni otras ramas. Commits con el email noreply de GitHub; reescribir el historial solo con okay del usuario.
 - Despliegue: GitHub Pages (repo público); entorno `github-pages` limitado a `main` (2026-10-12).
 - Sincronización: opción A, sin servidor («Importar y fusionar» + compartir copia). Worker/servidor descartado por ahora (RGPD art. 9).
-- IA: solo heurística en producción, sin endpoint; el proxy solo en `npm run dev`. Excepción en el ciclo 26 (voz): Haiku con la clave del usuario guardada en el dispositivo (V3).
+- IA: sin endpoint ni proxy (el proxy de dev se quitó en el ciclo 41). Haiku desde el navegador solo con la clave del usuario guardada en el dispositivo (V3: voz; ciclo 41: «Escribir a mano», tras su aviso de privacidad); sin clave o ante fallo, heurística determinista.
 - Balance de XP: se deja como está. PARTY: sigue simulada (2026-10-12).
 - Límite VILLAIN (2026-10-12): opcional y sobrepasable; pasarse solo avisa (sin efecto en XP, niveles, rachas ni party). Solo semana en curso, aviso solo en la tarjeta, avisa al pasarse (no al llegar), se edita en la tarjeta.
 
